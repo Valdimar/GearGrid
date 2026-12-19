@@ -29,10 +29,6 @@ cutscenes, the same toggles.
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
 
-> Status: running in game (Valdimar's screenshot, 2026-12-10, 0.7 in the 8x2 layout: frame, title,
-> icons and slot labels draw as intended). Hover, dragging, flash and the classic display haven't been
-> reported on yet. If something looks wrong, `//gg ui` says what nui is doing.
-
 ## Why a new name
 
 Windower's launcher updates its own addons, `equipviewer` included, so a changed copy in
@@ -181,54 +177,6 @@ Settings are in `data/settings.xml`, per character (Windower's `config`): the po
 | `update_check.lua` | The update check (see above) |
 | `plugin/` | The DLL's source (see Building) |
 | `libs/` | Where `_geargrid.dll` goes |
-
-## Changes
-
-- **1.1** - On GitHub the addon's files are at the top of the repo now (no `GearGrid/` subfolder), and
-  the update check reads `GearGrid.lua` there. 1.0's check looked in the old subfolder, so a 1.0 copy
-  says it couldn't check until it's updated.
-
-- **1.0** - On GitHub ([Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)), with the update check.
-  Otherwise the same as 0.9.
-
-- **0.9** - The frame's title is always `GearGrid`: `//gg title` removed, and any saved title is ignored.
-
-- **0.8** - The frame's title is `GearGrid` (was `Equipment`). A saved `Equipment` title from 0.1-0.7 is
-  changed once per character; a title you set yourself with `//gg title` stays.
-
-- **0.7** - `8x2` is now weapons, ears and rings on top, armour, neck, waist and back below; `2x8` is the
-  same turned on its side (first column the top row, second column the bottom row). `//gg unload`
-  removed.
-
-- **0.6** - The hover tooltip is off by default; `//gg hover on` (or `full` / `short`) turns it on, and `//gg tooltip` still works. The gold outline on the hovered cell only shows while the tooltip is on.
-
-- **0.5** - `//gg reload` and `//gg unload` (unload removed in 0.7).
-
-- **0.4** - Layouts: `//gg layout 4x4|8x2|2x8|16x1|1x16|next` (4x4 by default), in both displays.
-  Flash on swap: a cell glows gold when its gear changes (`//gg flash`, default 0.8 s), quiet during
-  login and job changes.
-
-- **0.3** - Fix: with a small `//gg size` the frame's title ran off the frame's left side (the game
-  places a title 47 units from the right edge); the frame now widens to fit it, cells centred. The
-  tooltip says which bag the item is in.
-
-- **0.2** - Fixes: right-clicks on the grid reached the game when the button came up (Windower's
-  mouse types are the Windows message minus 0x200, so right is 4/5, not 3/4; middle clicks and
-  double-clicks are kept from the game now too). A drag whose release happened outside the game
-  window no longer sticks to the mouse. The import of Equipviewer's settings can no longer wipe
-  other characters' settings (`config.save(t, 'all')` drops every character's section; it only runs
-  on a new settings file now). Encumbrance shows right after a reload (read from the last job
-  info packet) instead of waiting for the next one, and loading during a cutscene keeps the grid
-  hidden. `//gg scale` keeps the grid where it is on screen instead of moving it.
-  Improvements: the tooltip looks like the game's (icon, name in the nameplate serif) and shows
-  augments and the item's description (`//gg tooltip full|short`), worked out once per item rather
-  than on every mouse move; the grid stays on screen; `//gg pos reset`.
-
-- **0.1** - Equipviewer 3.3.1 redrawn with nui 1.3.1: window frame, the game's item icons, inset cells
-  with slot labels, greyed encumbered icons, ammo count in the game font, hover tooltip, dragging and
-  `lock`, `scale`/`frame`/`title`/`labels`/`tooltip`/`ui`/`mouse` commands, the classic display as a
-  fallback, settings imported once from Equipviewer. Fixed from Equipviewer: the ammo count from
-  packets 0x01E/0x01F/0x020 was passed to the slot update as an undefined variable.
 
 ## Credits
 
