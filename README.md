@@ -1,7 +1,5 @@
 # GearGrid
 
-> The addon is in the [`GearGrid`](GearGrid) folder; this page is a copy of [`GearGrid/README.md`](GearGrid/README.md).
-
 Equipviewer's grid of your equipped gear, redrawn with [nui](https://github.com/jintawk/nui) as one
 of the game's own windows (the same library EmpyForge, PREMAforge, GearLens, Ailment, LimbusLedger and
 GalliMeter use):
@@ -26,7 +24,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.0  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 1.1  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -47,17 +45,19 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 ## Install
 
-1. Get the `GearGrid` folder into `Windower4/addons/`, so you have `addons/GearGrid/GearGrid.lua`: from
-   [GitHub](https://github.com/Valdimar/GearGrid) (**Code -> Download ZIP**, then copy the zip's
-   `GearGrid` folder), or by unzipping `GearGrid-v<version>.zip`.
+1. Get the addon into `Windower4/addons/GearGrid/`, so you have `addons/GearGrid/GearGrid.lua`:
+   - from [GitHub](https://github.com/Valdimar/GearGrid): **Code -> Download ZIP**. The zip holds a
+     folder called `GearGrid-main`: put it in `addons/` and **rename it to `GearGrid`** (Windower finds
+     an addon by its folder name);
+   - or unzip `GearGrid-v<version>.zip` into `addons/` (its folder is already called `GearGrid`).
 2. **Build the DLL** (below). It goes in `GearGrid/libs/_geargrid.dll`. Another addon's nui DLL won't
    work here: the name is part of the DLL.
 3. In game: `//lua unload equipviewer`, then `//lua load GearGrid`. To load it every time, change
    `lua load equipviewer` to `lua load GearGrid` in `Windower4/scripts/init.txt`.
 
-**Updating:** copy the new `GearGrid` folder over the old one and `//gg reload`; `data/` is kept (it
+**Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.0 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.1 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -65,10 +65,11 @@ icons extracted to `icons/`), and chat says the DLL is missing.
 
 ## Update check
 
-A few seconds after you log in, GearGrid reads the version of `GearGrid/GearGrid.lua` on GitHub and
+A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on GitHub (at the top of
+the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.0).
+- **Up to date** (version 1.1).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -182,6 +183,10 @@ Settings are in `data/settings.xml`, per character (Windower's `config`): the po
 | `libs/` | Where `_geargrid.dll` goes |
 
 ## Changes
+
+- **1.1** - On GitHub the addon's files are at the top of the repo now (no `GearGrid/` subfolder), and
+  the update check reads `GearGrid.lua` there. 1.0's check looked in the old subfolder, so a 1.0 copy
+  says it couldn't check until it's updated.
 
 - **1.0** - On GitHub ([Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)), with the update check.
   Otherwise the same as 0.9.

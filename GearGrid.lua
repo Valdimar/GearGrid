@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '1.0'
+_addon.version = '1.1'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -37,7 +37,7 @@ _addon.commands = {'geargrid', 'gg'}
 require('update_check').start({
     name    = 'GearGrid',
     version = _addon.version,
-    url     = 'https://raw.githubusercontent.com/Valdimar/GearGrid/main/GearGrid/GearGrid.lua',
+    url     = 'https://raw.githubusercontent.com/Valdimar/GearGrid/main/GearGrid.lua',
     page    = 'github.com/Valdimar/GearGrid',
 })
 
