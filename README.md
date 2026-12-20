@@ -30,7 +30,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.9  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 2.0  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -59,7 +59,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.9 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-2.0 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -71,7 +71,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.9).
+- **Up to date** (version 2.0).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -173,7 +173,7 @@ The row, above the cells:
 
 **The set name** is the set's place under `sets`, shortened for the row: `precast.WS.Stardiver` shows as
 `WS Stardiver`, `precast.JA.Jump` as `Jump`, `engaged.Acc.PDT` as `Engaged Acc PDT`, `midcast.Cure` as
-`Mid Cure`. When one action puts on more than one set (a weapon skill set, then `MaxTP` on top), they're
+`Mid Cure`, and a weapons set just by its name (`weapons.DualWeapons` as `DualWeapons`). When one action puts on more than one set (a weapon skill set, then `MaxTP` on top), they're
 joined with `+`. A set the library builds by combining others (`set_combine`) is named by the path it
 walked to choose it (`mote_vars.set_breadcrumbs`, kept by both Mote's and Selindrile's libraries), plus
 any named set layered on top of it: a regen set worn over the idle set below some HP shows as

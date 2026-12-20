@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '1.9'
+_addon.version = '2.0'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -419,7 +419,7 @@ end
 local GS_SHORT = {
     {'^precast%.WS%.', 'WS '}, {'^precast%.JA%.', ''}, {'^precast%.FC', 'Fast Cast'},
     {'^precast%.', 'Pre '}, {'^midcast%.', 'Mid '}, {'^engaged', 'Engaged'}, {'^idle', 'Idle'},
-    {'^defense%.', 'Def '}, {'^weapons%.', 'Weapons '}, {'^buff%.', 'Buff '},
+    {'^defense%.', 'Def '}, {'^weapons%.', ''}, {'^buff%.', 'Buff '},
 }
 local function gs_short(full)
     local parts = {}
