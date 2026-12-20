@@ -20,11 +20,14 @@ GalliMeter use):
 - **Drag it** anywhere (`//gg lock` to stop that). Clicks on the grid don't reach the game.
 - **Stays on screen:** it can't be dragged off, and a spot that's off screen (a smaller resolution,
   another character's spot) is pulled back in. `//gg pos reset` puts it in the middle.
+- **Nexus:** with [Nexus](https://github.com/Valdimar/Nexus) loaded, GearGrid shows up in its panel
+  (Show / Hide, Lock / Unlock, Reload, Unload) and Nexus decides which window is drawn on top where
+  GearGrid overlaps another nui addon's. See "Nexus" below.
 
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.1  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 1.2  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -53,7 +56,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.1 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.2 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -65,7 +68,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.1).
+- **Up to date** (version 1.2).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -119,6 +122,15 @@ ammo being used up one at a time doesn't. The classic display doesn't flash.
 The glow is its own nui layer, drawn between the grid and the tooltip, so fading it doesn't rebuild the
 grid every frame; it's only redrawn while a cell is glowing.
 
+## Nexus
+
+GearGrid carries `nexus_client.lua` (Nexus 1.1's, unchanged). Every couple of seconds it asks its own
+nui DLL whether Nexus is on nui's shared draw hook; once it is, GearGrid registers with it and tells it
+where the grid is (with room for the frame's title) whenever it moves, changes size, shows or hides.
+Nexus's panel then runs GearGrid's own commands for its buttons: `//gg show`, `//gg hide`,
+`//gg lock`, `//gg unlock`. With no Nexus loaded GearGrid sends nothing. The classic display can't
+see nui's draw hook, so it isn't listed in Nexus.
+
 ## How it draws
 
 - The grid is drawn on top of the game's own menus. The tooltip is drawn over the grid.
@@ -139,6 +151,7 @@ grid every frame; it's only redrawn while a cell is glowing.
 | Command | Does |
 | --- | --- |
 | `pos <x> <y>` / `pos reset` | Move the grid (or drag it) / put it in the middle of the screen |
+| `show` / `hide` / `toggle` | Show or hide the grid. Kept per character: a hidden grid stays hidden through reloads, and chat says so when it loads |
 | `lock` / `unlock` | Stop the grid being dragged, or allow it again |
 | `size <12-96>` | Cell size (default 32, the game's icon size) |
 | `scale ui\|one\|<n>` | `ui` (default) the game's window size, `one` 1:1 screen pixels, or a number from 0.5 to 3 (times the game's size). The grid's top-left corner stays put on screen. **Not** Equipviewer's `scale`, which set the cell size: use `size` for that |
@@ -175,6 +188,7 @@ Settings are in `data/settings.xml`, per character (Windower's `config`): the po
 | `nui_layer.lua` | nui's `example/layer.lua`: builds drawing commands |
 | `encumbrance.png` | The encumbrance cross (both displays) |
 | `update_check.lua` | The update check (see above) |
+| `nexus_client.lua` | Lets Nexus manage GearGrid (see Nexus); a copy of Nexus's own file, unchanged |
 | `plugin/` | The DLL's source (see Building) |
 | `libs/` | Where `_geargrid.dll` goes |
 

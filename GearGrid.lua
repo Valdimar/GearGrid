@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '1.1'
+_addon.version = '1.2'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -110,6 +110,7 @@ local defaults = {
     show_ammo_count = true,
     hide_on_zone = true,
     hide_on_cutscene = true,
+    shown = true,                    -- //gg show / hide (and Nexus's Show / Hide), per character
     left_justify = false,
     mouse_space = 'ui',              -- ui | window: what Windower's mouse event reports (see README)
     noshare = false,                 -- nui 'noshare' flag: keep own textures
@@ -646,6 +647,29 @@ compute_scale()
 clamp_pos()        -- not saved: a smaller resolution today shouldn't move it for good
 if settings.ui == 'classic' or not start_nui() then start_classic() end
 
+-------------------------------------------------------------------------------------------------
+-- Nexus (Valdimar's manager for nui addons): nexus_client.lua finds it on nui's shared draw bus,
+-- registers GearGrid and reports where the grid is, so Nexus can order the windows and drive
+-- Show / Hide / Lock / Unlock with GearGrid's own commands. With no Nexus loaded it sends nothing.
+-------------------------------------------------------------------------------------------------
+local function apply_shown() state.hidden.user = (settings.shown == false) or nil end
+apply_shown()
+
+local nexus = require('nexus_client')
+nexus.setup{
+    nui = function() return mode == 'nui' and nui or nil end,
+    rects = function()
+        if mode ~= 'nui' or nui_state ~= 'live' or is_hidden() then return {} end
+        if not windower.ffxi.get_info().logged_in then return {} end
+        local g = geometry()
+        return {nexus.box(g.x, g.y, g.w, g.h, f_scale, not settings.frame)}
+    end,
+    state = function()
+        return {shown = not is_hidden(), locked = settings.locked and true or false}
+    end,
+    verbs = {show = 'show', hide = 'hide', toggle = 'toggle', lock = 'lock', unlock = 'unlock'},
+}
+
 local function render()
     dirty, tip_dirty = false, false
     if mode == 'classic' then classic.render() else nui_render() end
@@ -656,6 +680,7 @@ end
 -------------------------------------------------------------------------------------------------
 local next_wt = 0
 windower.register_event('prerender', function()
+    nexus.tick()
     if mode == 'nui' then
         if nui_state == 'waiting' and os.time() >= next_try then
             if nui_try_start() == false then
@@ -741,6 +766,7 @@ end)
 -------------------------------------------------------------------------------------------------
 windower.register_event('login', function()
     state.hidden.login = nil
+    apply_shown()      -- shown / hidden is per character
     clamp_pos()        -- config has just loaded this character's spot
     flash_quiet_until = os.time() + 3
     update_all('login')
@@ -748,6 +774,7 @@ end)
 
 -- config reloads the settings on 'load' (after this file has run), so clamp again after it
 windower.register_event('load', function()
+    apply_shown()
     clamp_pos()
     mark()
 end)
@@ -809,6 +836,7 @@ windower.register_event('status change', function(new)
 end)
 
 windower.register_event('unload', function()
+    nexus.unload()
     if nui then
         nui_clear()
         if nui_state == 'live' or nui_state == 'waiting' then nui.stop() end
@@ -839,6 +867,7 @@ local function reload() windower.send_command('lua r geargrid') end
 local function help()
     local lines = {
         'pos <x> <y> | reset - move the grid (or drag it); reset = middle of the screen',
+        'show / hide / toggle - show or hide the grid (kept per character)',
         'lock / unlock - stop or allow dragging',
         'size <pixels> - cell size (32 = the game\'s icon size)',
         'scale ui|one|<n> - window scale: game size, 1:1 pixels, or n times game size',
@@ -862,6 +891,7 @@ local function help()
 end
 
 windower.register_event('addon command', function(...)
+    if nexus.command(...) then return end      -- Nexus talking to GearGrid
     local args = {...}
     local cmd = (args[1] or 'help'):lower()
     local a1 = args[2] and args[2]:lower()
@@ -881,6 +911,14 @@ windower.register_event('addon command', function(...)
         clamp_pos()
         config.save(settings); mark()
         chat(('Moved to %d, %d.'):format(settings.pos.x, settings.pos.y))
+    elseif cmd == 'show' or cmd == 'hide' or cmd == 'toggle' then
+        if cmd == 'toggle' then settings.shown = (settings.shown == false)
+        else settings.shown = (cmd == 'show') end
+        config.save(settings)
+        apply_shown()
+        state.hover, drag = nil, nil
+        mark()
+        chat(settings.shown and 'Shown.' or 'Hidden (//gg show brings it back).')
     elseif cmd == 'lock' then
         settings.locked = true; config.save(settings); chat('Locked.')
     elseif cmd == 'unlock' then
@@ -1046,3 +1084,4 @@ if windower.ffxi.get_info().logged_in then
     if me and me.status == 4 and settings.hide_on_cutscene then state.hidden.cutscene = true end
 end
 chat(('Author: Valdimar @ Phoenix v%s  -  //gg help for commands'):format(_addon.version))
+if settings.shown == false then chat('The grid is hidden: //gg show brings it back.') end
