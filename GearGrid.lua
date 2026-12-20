@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '1.7'
+_addon.version = '1.8'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -424,6 +424,7 @@ local GS_SHORT = {
 local function gs_short(full)
     local parts = {}
     for part in (full .. ' + '):gmatch('(.-) %+ ') do
+        part = part:match('.*%.sets%.(.+)$') or part     -- an older hook sent "idle.sets.idle.sets.idle"
         for _, r in ipairs(GS_SHORT) do
             local p, n = part:gsub(r[1], r[2])
             if n > 0 then part = p; break end

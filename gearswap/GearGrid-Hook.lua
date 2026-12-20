@@ -26,7 +26,7 @@
 ]]
 
 if geargrid_hook == nil then geargrid_hook = true end
-local GEARGRID_HOOK_VERSION = '1.7'
+local GEARGRID_HOOK_VERSION = '1.8'
 
 if not geargrid_hook_loaded then      -- loaded once per job file, even if included twice
     geargrid_hook_loaded = true
@@ -65,10 +65,14 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         -- a set the library built (set_combine): the path it walked to get there
         local crumbs = mote_vars and mote_vars.set_breadcrumbs
         if crumbs and #crumbs > 0 then
-            local parts = {}
-            for i, c in ipairs(crumbs) do
-                if not (i == 1 and c == 'sets') then parts[#parts + 1] = tostring(c) end
+            -- The library appends to the list without always clearing it first (re-picking the idle
+            -- set leaves "sets idle sets idle ..."), so only the path after the last 'sets' counts.
+            local start = 1
+            for i = #crumbs, 1, -1 do
+                if crumbs[i] == 'sets' then start = i + 1; break end
             end
+            local parts = {}
+            for i = start, #crumbs do parts[#parts + 1] = tostring(crumbs[i]) end
             if #parts > 0 then return table.concat(parts, '.') end
         end
         return nil

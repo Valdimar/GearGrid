@@ -30,7 +30,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.7  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 1.8  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -59,7 +59,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.7 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.8 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -71,7 +71,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.7).
+- **Up to date** (version 1.8).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -152,7 +152,7 @@ Selindrile's library, Mote's (the one that comes with GearSwap), or your own fil
    folder of your own under `data/`): then give that folder in the line, e.g.
    `include('User/GearGrid-Hook.lua')` for `data/User/GearGrid-Hook.lua`.
 3. **`//gs reload`.** Two lines in chat show it working:
-   - `[GearGrid hook 1.7] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
+   - `[GearGrid hook 1.8] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
    - `[GearGrid] GearSwap hook connected (DRG).`: GearGrid heard from it; the light turns green.
 
    No "loaded" line: GearSwap isn't reading the file with the `include` line; try another file from the
