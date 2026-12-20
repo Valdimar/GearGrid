@@ -26,7 +26,7 @@
 ]]
 
 if geargrid_hook == nil then geargrid_hook = true end
-local GEARGRID_HOOK_VERSION = '1.8'
+local GEARGRID_HOOK_VERSION = '1.9'
 
 if not geargrid_hook_loaded then      -- loaded once per job file, even if included twice
     geargrid_hook_loaded = true
@@ -56,12 +56,17 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         if type(sets) == 'table' then walk(sets, '', 0) end
     end
 
+    -- Sets built by set_combine remember what went into them: [result] = 'idle + ExtraRegen'.
+    -- (Weak keys: forgotten once GearSwap drops the set.)
+    local combined = setmetatable({}, {__mode = 'k'})
+
     local function name_of(set)
         if type(set) ~= 'table' then return nil end
         if not index then build_index() end
         local n = index[set]
         if not n and os.clock() - index_at > 5 then build_index(); n = index[set] end
         if n then return n end
+        if combined[set] then return combined[set] end
         -- a set the library built (set_combine): the path it walked to get there
         local crumbs = mote_vars and mote_vars.set_breadcrumbs
         if crumbs and #crumbs > 0 then
@@ -76,6 +81,37 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
             if #parts > 0 then return table.concat(parts, '.') end
         end
         return nil
+    end
+
+    -- Wrap set_combine: the layers a library adds on top of the base set (Selindrile's ExtraRegen,
+    -- day/night sets, town and kiting gear, a job file's own customize functions) don't go into its
+    -- breadcrumbs, so name the result from the named sets that went into it.
+    -- A named set or an earlier combination, never the breadcrumbs (inline tables stay unnamed).
+    local function known(set)
+        if type(set) ~= 'table' then return nil end
+        if not index then build_index() end
+        local n = index[set] or combined[set]
+        if not n and os.clock() - index_at > 5 then build_index(); n = index[set] end
+        return n
+    end
+
+    local gs_set_combine = set_combine
+    function set_combine(...)
+        local result = gs_set_combine(...)
+        if geargrid_hook and type(result) == 'table' then
+            local names, seen = {}, {}
+            for i = 1, select('#', ...) do
+                local part = (select(i, ...))
+                local n = (i == 1) and name_of(part) or known(part)
+                if n then
+                    for piece in (n .. ' + '):gmatch('(.-) %+ ') do
+                        if not seen[piece] then seen[piece] = true; names[#names + 1] = piece end
+                    end
+                end
+            end
+            if #names > 0 then combined[result] = table.concat(names, ' + ') end
+        end
+        return result
     end
 
     -- Straight to Windower (GearSwap's own send_command puts '@' in front; this skips that layer).
