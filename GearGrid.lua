@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '1.3'
+_addon.version = '1.4'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -387,7 +387,7 @@ local function mouse_to_lua(x, y)
 end
 
 -------------------------------------------------------------------------------------------------
--- GearSwap: what the hook (gearswap/user-globals.lua, loaded by GearSwap) tells us, plus the
+-- GearSwap: what the hook (gearswap/GearGrid-Hook.lua, loaded by GearSwap) tells us, plus the
 -- equip packets GearSwap sends, which show it's running even without the hook.
 -------------------------------------------------------------------------------------------------
 local GS_BEAT_TIMEOUT = 25        -- seconds without a heartbeat: GearSwap is off
@@ -982,8 +982,12 @@ windower.register_event('addon command', function(...)
     local cmd = (args[1] or 'help'):lower()
     local a1 = args[2] and args[2]:lower()
 
-    -- the GearSwap hook (gearswap/user-globals.lua) talking to GearGrid: no chat
+    -- the GearSwap hook (gearswap/GearGrid-Hook.lua) talking to GearGrid: no chat
     if cmd == 'gearswap' then
+        if (a1 == 'beat' or a1 == 'set') and not gs.announced then
+            gs.announced = true             -- once per load: the hook is working
+            chat('GearSwap hook connected' .. (a1 == 'beat' and args[3] and (' (' .. args[3] .. ').') or '.'))
+        end
         if a1 == 'beat' then
             gs.beat, gs.off, gs.job = os.time(), false, args[3]
         elseif a1 == 'set' then

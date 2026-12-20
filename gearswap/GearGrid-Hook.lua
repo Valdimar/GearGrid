@@ -2,10 +2,14 @@
     GearGrid hook for GearSwap (Selindrile's libraries) - tells GearGrid that GearSwap is running
     and which set it is putting on, for GearGrid's "GS" light and "Set" line.
 
-    Install: copy this file to  Windower4/addons/GearSwap/data/user-globals.lua
-    Selindrile's Sel-Include loads user-globals.lua for every character and job, before
-    <Character>-Globals.lua and the job file, so nothing else needs editing. (If you already have a
-    user-globals.lua, paste this file's contents at the end of it.)
+    Install (Selindrile's GearSwap):
+      1. Copy this file to   Windower4/addons/GearSwap/data/User/GearGrid-Hook.lua
+      2. Add this line at the very end of   Windower4/addons/GearSwap/data/User/User-Globals.lua
+             include('User/GearGrid-Hook.lua')
+      3. //gs reload
+    Selindrile's Sel-Include loads data/User/User-Globals.lua for every character and job (before
+    <Character>-Globals.lua and the job file), and that line loads this file with it. A GearGrid
+    update only replaces this file; your User-Globals.lua keeps your settings and binds.
 
     What it does:
       * Wraps GearSwap's equip(): each set handed to it is named, by finding that exact table under
@@ -18,9 +22,10 @@
     Set geargrid_hook = false (in your <Character>-Globals.lua, say) to turn it all off.
 ]]
 
-geargrid_hook = true
+if geargrid_hook == nil then geargrid_hook = true end
 
-do
+if not geargrid_hook_loaded then      -- loaded once per job file, even if included twice
+    geargrid_hook_loaded = true
     local index, index_at = nil, -1e9     -- [set table] = 'path.under.sets'
     local pending, pending_n = {}, 0      -- names equipped since the last send
     local last_sent, last_beat = nil, -1e9

@@ -30,7 +30,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.3  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 1.4  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -59,7 +59,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.3 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.4 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -71,7 +71,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.3).
+- **Up to date** (version 1.4).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -131,11 +131,19 @@ Windower runs each addon on its own, so GearGrid can't look inside GearSwap by i
 can see is GearSwap's equip packets, which show that GearSwap is swapping gear, but not which set.
 For the set names (and a reliable on/off), GearSwap itself tells GearGrid, through a small file:
 
-1. Copy `gearswap/user-globals.lua` (in this folder) to `Windower4/addons/GearSwap/data/user-globals.lua`.
-   Selindrile's GearSwap libraries load `user-globals.lua` for every character and every job, before
-   `<Character>-Globals.lua` and the job file, so nothing else needs editing. If you already have a
-   `user-globals.lua`, paste the file's contents at its end instead.
-2. `//gs reload`. Within a frame of the next swap the row fills in.
+1. Copy `gearswap/GearGrid-Hook.lua` (in this folder) to
+   `Windower4/addons/GearSwap/data/User/GearGrid-Hook.lua`.
+2. Add this line at the very end of `Windower4/addons/GearSwap/data/User/User-Globals.lua`:
+   ```lua
+   include('User/GearGrid-Hook.lua')
+   ```
+   Selindrile's GearSwap loads `data/User/User-Globals.lua` for every character and every job (it only
+   looks in that `User` folder for it), and that line loads the hook with it. Your `User-Globals.lua`
+   keeps your settings and binds; a GearGrid update only replaces `GearGrid-Hook.lua`.
+3. `//gs reload`. Chat says `[GearGrid] GearSwap hook connected (DRG).` and the light turns green.
+
+(1.3 said to copy the hook to `GearSwap/data/user-globals.lua`. Selindrile's GearSwap never looks
+there, so the light stayed amber. That file does nothing and can be deleted.)
 
 The row, above the cells:
 
@@ -228,7 +236,7 @@ Settings are in `data/settings.xml`, per character (Windower's `config`): the po
 | `nui_layer.lua` | nui's `example/layer.lua`: builds drawing commands |
 | `encumbrance.png` | The encumbrance cross (both displays) |
 | `update_check.lua` | The update check (see above) |
-| `gearswap/user-globals.lua` | The GearSwap hook: copy it into GearSwap (see GearSwap). GearGrid itself doesn't load it |
+| `gearswap/GearGrid-Hook.lua` | The GearSwap hook: copy it into GearSwap (see GearSwap). GearGrid itself doesn't load it |
 | `nexus_client.lua` | Lets Nexus manage GearGrid (see Nexus); a copy of Nexus's own file, unchanged |
 | `plugin/` | The DLL's source (see Building) |
 | `libs/` | Where `_geargrid.dll` goes |
