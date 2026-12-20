@@ -23,6 +23,7 @@
 ]]
 
 if geargrid_hook == nil then geargrid_hook = true end
+local GEARGRID_HOOK_VERSION = '1.5'
 
 if not geargrid_hook_loaded then      -- loaded once per job file, even if included twice
     geargrid_hook_loaded = true
@@ -69,9 +70,20 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         return nil
     end
 
+    -- Straight to Windower (GearSwap's own send_command puts '@' in front; this skips that layer).
+    local raw = (type(gearswap) == 'table' and type(gearswap.windower) == 'table' and gearswap.windower) or windower
     local function send(s)
-        if geargrid_hook then windower.send_command('geargrid gearswap ' .. s) end
+        if geargrid_hook then raw.send_command('geargrid gearswap ' .. s) end
     end
+
+    -- Once per GearSwap session: say in chat that the hook is loaded, so a missing GS light can be
+    -- told apart from a hook that never loaded. (GearGrid then says "GearSwap hook connected".)
+    if type(gearswap) == 'table' and not rawget(gearswap, 'geargrid_hook_said') then
+        rawset(gearswap, 'geargrid_hook_said', true)
+        add_to_chat(207, '[GearGrid hook ' .. GEARGRID_HOOK_VERSION .. '] loaded in GearSwap ('
+            .. tostring(player and player.main_job or '?') .. ').')
+    end
+    send('beat ' .. tostring(player and player.main_job or '?'))   -- right away, not on the next frame
 
     local gs_equip = equip
     function equip(...)

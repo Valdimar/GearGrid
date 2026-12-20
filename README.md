@@ -30,7 +30,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.4  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 1.5  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -59,7 +59,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.4 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.5 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -71,7 +71,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.4).
+- **Up to date** (version 1.5).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -140,7 +140,13 @@ For the set names (and a reliable on/off), GearSwap itself tells GearGrid, throu
    Selindrile's GearSwap loads `data/User/User-Globals.lua` for every character and every job (it only
    looks in that `User` folder for it), and that line loads the hook with it. Your `User-Globals.lua`
    keeps your settings and binds; a GearGrid update only replaces `GearGrid-Hook.lua`.
-3. `//gs reload`. Chat says `[GearGrid] GearSwap hook connected (DRG).` and the light turns green.
+3. `//gs reload`. Two lines in chat show it working:
+   - `[GearGrid hook 1.5] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
+   - `[GearGrid] GearSwap hook connected (DRG).`: GearGrid heard from it; the light turns green.
+
+   No "loaded" line: GearSwap isn't loading the hook; check the two file locations and the
+   `include` line. "Loaded" but no "connected": the hook's messages aren't reaching GearGrid; type
+   `//geargrid gearswap beat test` to check GearGrid's side (it should say "connected (test)").
 
 (1.3 said to copy the hook to `GearSwap/data/user-globals.lua`. Selindrile's GearSwap never looks
 there, so the light stayed amber. That file does nothing and can be deleted.)
