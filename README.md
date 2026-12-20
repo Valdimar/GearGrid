@@ -20,6 +20,9 @@ GalliMeter use):
 - **Drag it** anywhere (`//gg lock` to stop that). Clicks on the grid don't reach the game.
 - **Stays on screen:** it can't be dragged off, and a spot that's off screen (a smaller resolution,
   another character's spot) is pulled back in. `//gg pos reset` puts it in the middle.
+- **GearSwap row:** a **GS** light, like Job-HUD's ENG / FOOD / RR / SNK / INVIS lights (green: GearSwap is
+  on, red: off), and next to it the set GearSwap is putting on (`WS Camlann's Torment + MaxTP`,
+  `Engaged Acc PDT`, `Idle`). Needs one file copied into GearSwap; see "GearSwap" below.
 - **Nexus:** with [Nexus](https://github.com/Valdimar/Nexus) loaded, GearGrid shows up in its panel
   (Show / Hide, Lock / Unlock, Reload, Unload) and Nexus decides which window is drawn on top where
   GearGrid overlaps another nui addon's. See "Nexus" below.
@@ -27,7 +30,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.2  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 1.3  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -56,7 +59,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.2 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.3 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -68,7 +71,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.2).
+- **Up to date** (version 1.3).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -122,6 +125,42 @@ ammo being used up one at a time doesn't. The classic display doesn't flash.
 The glow is its own nui layer, drawn between the grid and the tooltip, so fading it doesn't rebuild the
 grid every frame; it's only redrawn while a cell is glowing.
 
+## GearSwap
+
+Windower runs each addon on its own, so GearGrid can't look inside GearSwap by itself. The one thing it
+can see is GearSwap's equip packets, which show that GearSwap is swapping gear, but not which set.
+For the set names (and a reliable on/off), GearSwap itself tells GearGrid, through a small file:
+
+1. Copy `gearswap/user-globals.lua` (in this folder) to `Windower4/addons/GearSwap/data/user-globals.lua`.
+   Selindrile's GearSwap libraries load `user-globals.lua` for every character and every job, before
+   `<Character>-Globals.lua` and the job file, so nothing else needs editing. If you already have a
+   `user-globals.lua`, paste the file's contents at its end instead.
+2. `//gs reload`. Within a frame of the next swap the row fills in.
+
+The row, above the cells:
+
+| Light | Means |
+| --- | --- |
+| **green** `GS` | GearSwap is on: the hook has reported in the last 25 seconds. The set it last put on is shown beside it |
+| **amber** `GS` | GearSwap is swapping gear (its equip packets were seen in the last minute), but the hook isn't loaded: "No hook (see README)" |
+| **red** `GS` | GearSwap is off: it unloaded, or nothing has been heard from it |
+
+**The set name** is the set's place under `sets`, shortened for the row: `precast.WS.Stardiver` shows as
+`WS Stardiver`, `precast.JA.Jump` as `Jump`, `engaged.Acc.PDT` as `Engaged Acc PDT`, `midcast.Cure` as
+`Mid Cure`. When one action puts on more than one set (a weapon skill set, then `MaxTP` on top), they're
+joined with `+`. A set the library builds by combining others (`set_combine`) is named by the path it
+walked to choose it (Selindrile's `mote_vars.set_breadcrumbs`). A long name is cut with `...` to fit the
+grid's width; the 8x2 layout has the most room, and `//gg gs status` prints it in full.
+
+What the hook does, all in that one file: it wraps GearSwap's `equip()` (GearSwap still gets every call
+unchanged), names each set handed to it, and once a frame at most, when the names change, runs
+`//geargrid gearswap set <names>`. Every 10 seconds it runs `//geargrid gearswap beat <job>`, and when
+GearSwap unloads, `//geargrid gearswap off`. GearGrid prints nothing for them. With GearGrid unloaded
+there's nothing to receive them, and Windower may note an unknown command in its console (not checked in
+game). To stop them, put `geargrid_hook = false` in your `<Character>-Globals.lua`.
+
+The classic display doesn't draw the row; `//gg gs off` hides it.
+
 ## Nexus
 
 GearGrid carries `nexus_client.lua` (Nexus 1.1's, unchanged). Every couple of seconds it asks its own
@@ -151,6 +190,7 @@ see nui's draw hook, so it isn't listed in Nexus.
 | Command | Does |
 | --- | --- |
 | `pos <x> <y>` / `pos reset` | Move the grid (or drag it) / put it in the middle of the screen |
+| `gs [on\|off]` / `gs status` | The GS light and Set line above the cells (on by default) / GearSwap's state and the full set name in chat |
 | `show` / `hide` / `toggle` | Show or hide the grid. Kept per character: a hidden grid stays hidden through reloads, and chat says so when it loads |
 | `lock` / `unlock` | Stop the grid being dragged, or allow it again |
 | `size <12-96>` | Cell size (default 32, the game's icon size) |
@@ -188,6 +228,7 @@ Settings are in `data/settings.xml`, per character (Windower's `config`): the po
 | `nui_layer.lua` | nui's `example/layer.lua`: builds drawing commands |
 | `encumbrance.png` | The encumbrance cross (both displays) |
 | `update_check.lua` | The update check (see above) |
+| `gearswap/user-globals.lua` | The GearSwap hook: copy it into GearSwap (see GearSwap). GearGrid itself doesn't load it |
 | `nexus_client.lua` | Lets Nexus manage GearGrid (see Nexus); a copy of Nexus's own file, unchanged |
 | `plugin/` | The DLL's source (see Building) |
 | `libs/` | Where `_geargrid.dll` goes |

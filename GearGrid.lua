@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '1.2'
+_addon.version = '1.3'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -111,6 +111,7 @@ local defaults = {
     hide_on_zone = true,
     hide_on_cutscene = true,
     shown = true,                    -- //gg show / hide (and Nexus's Show / Hide), per character
+    gs_row = true,                   -- the GS light and Set line above the cells (nui display)
     left_justify = false,
     mouse_space = 'ui',              -- ui | window: what Windower's mouse event reports (see README)
     noshare = false,                 -- nui 'noshare' flag: keep own textures
@@ -283,6 +284,11 @@ local function slot_cell(id)
 end
 state.cell = slot_cell                              -- the classic display uses it too
 
+-- The GearSwap row (GS light + the set being equipped), above the cells. Only the nui display
+-- draws it; gs_row_live is set once the display is chosen.
+local GS_ROW = 20
+local gs_row_live = false
+
 local function geometry()
     local cols, rows = layout_dims()
     local size = settings.size
@@ -291,13 +297,15 @@ local function geometry()
     local pad, top
     if not settings.frame then pad, top = PAD_BARE, PAD_BARE
     else pad, top = PAD, (title ~= '' and PAD_TOP_TITLE or PAD_TOP) end
+    local row_y = top
+    if gs_row_live and settings.gs_row then top = top + GS_ROW end
     local w = pad * 2 + pitch * cols - GAP
     local h = top + pitch * rows - GAP + pad
     local padx = pad
     local need = title_need(title)
     if need > w then padx = pad + math.floor((need - w) / 2); w = padx * 2 + pitch * cols - GAP end
     return {x = settings.pos.x, y = settings.pos.y, w = w, h = h, pad = padx, top = top, size = size, pitch = pitch,
-            cols = cols, rows = rows}
+            cols = cols, rows = rows, row_y = settings.pos.y + row_y}
 end
 
 local function cell_xy(g, order)
@@ -378,6 +386,70 @@ local function mouse_to_lua(x, y)
     return x * uiscale / f_scale, y * uiscale / f_scale
 end
 
+-------------------------------------------------------------------------------------------------
+-- GearSwap: what the hook (gearswap/user-globals.lua, loaded by GearSwap) tells us, plus the
+-- equip packets GearSwap sends, which show it's running even without the hook.
+-------------------------------------------------------------------------------------------------
+local GS_BEAT_TIMEOUT = 25        -- seconds without a heartbeat: GearSwap is off
+local GS_SEEN_WINDOW = 60         -- seconds an equip packet from GearSwap counts as "running"
+local gs = {beat = -1e9, off = true, set = nil, job = nil, seen = -1e9}
+
+-- 'on' (the hook is reporting), 'nohook' (GearSwap is swapping, no hook), or 'off'
+local function gs_status()
+    local now = os.time()
+    if not gs.off and now - gs.beat <= GS_BEAT_TIMEOUT then return 'on' end
+    if now - gs.seen <= GS_SEEN_WINDOW then return 'nohook' end
+    return 'off'
+end
+
+-- Job-HUD's indicator lights: a coloured box with a white label
+local GS_LIGHT = {on = '2E8B3EFF', nohook = 'B07A1EFF', off = 'B03A2EFF'}
+
+local function fit_text(t, w)
+    if text_width(t) <= w then return t end
+    while #t > 0 and text_width(t .. '...') > w do t = t:sub(1, -2) end
+    return t .. '...'
+end
+
+-- Set paths from the hook made short enough for the row: precast.WS.Stardiver -> WS Stardiver,
+-- engaged.Acc.PDT -> Engaged Acc PDT, precast.JA.Jump -> Jump. Parts stay joined with " + ".
+local GS_SHORT = {
+    {'^precast%.WS%.', 'WS '}, {'^precast%.JA%.', ''}, {'^precast%.FC', 'Fast Cast'},
+    {'^precast%.', 'Pre '}, {'^midcast%.', 'Mid '}, {'^engaged', 'Engaged'}, {'^idle', 'Idle'},
+    {'^defense%.', 'Def '}, {'^weapons%.', 'Weapons '}, {'^buff%.', 'Buff '},
+}
+local function gs_short(full)
+    local parts = {}
+    for part in (full .. ' + '):gmatch('(.-) %+ ') do
+        for _, r in ipairs(GS_SHORT) do
+            local p, n = part:gsub(r[1], r[2])
+            if n > 0 then part = p; break end
+        end
+        parts[#parts + 1] = (part:gsub('%.', ' '):gsub('^%s+', ''):gsub('%s+$', ''))
+    end
+    return table.concat(parts, ' + ')
+end
+
+local function draw_gs_row(b, g)
+    local st = gs_status()
+    local x, y = g.x + g.pad, g.row_y
+    local lw, lh = 26, 16
+    b:rect(x, y + 1, x + lw, y + 1 + lh, '0A0C10E0')
+    b:rect(x + 1, y + 2, x + lw - 1, y + lh, GS_LIGHT[st])
+    b:text(x + (lw - text_width('GS')) / 2, y + 1, 'GS', WHITE)
+    local tx = x + lw + 6
+    local room = g.x + g.w - g.pad - tx
+    local text, col
+    if st == 'on' then
+        text, col = gs.set and gs_short(gs.set) or 'GearSwap on', gs.set and WHITE or DIM
+    elseif st == 'nohook' then
+        text, col = 'No hook (see README)', DIM
+    else
+        text, col = 'GearSwap off', DIM
+    end
+    b:text(tx, y + 1, fit_text(text, room), col)
+end
+
 local function draw_grid()
     local g = geometry()
     local b = L.new()
@@ -387,6 +459,7 @@ local function draw_grid()
     else
         b:rect(g.x, g.y, g.x + g.w, g.y + g.h, rgba(settings.bg))
     end
+    if gs_row_live and settings.gs_row then draw_gs_row(b, g) end
     local icon_col = rgba(settings.icon)
     for id = 0, 15 do
         local s = slots[id]
@@ -646,6 +719,7 @@ end
 compute_scale()
 clamp_pos()        -- not saved: a smaller resolution today shouldn't move it for good
 if settings.ui == 'classic' or not start_nui() then start_classic() end
+gs_row_live = (mode == 'nui')
 
 -------------------------------------------------------------------------------------------------
 -- Nexus (Valdimar's manager for nui addons): nexus_client.lua finds it on nui's shared draw bus,
@@ -681,6 +755,11 @@ end
 local next_wt = 0
 windower.register_event('prerender', function()
     nexus.tick()
+    if gs_row_live and settings.gs_row and os.time() ~= gs.checked then
+        gs.checked = os.time()
+        local st = gs_status()
+        if st ~= gs.shown_status then gs.shown_status = st; mark() end
+    end
     if mode == 'nui' then
         if nui_state == 'waiting' and os.time() >= next_try then
             if nui_try_start() == false then
@@ -822,8 +901,14 @@ windower.register_event('incoming chunk', function(id, original)
     end
 end)
 
-windower.register_event('outgoing chunk', function(id)
+windower.register_event('outgoing chunk', function(id, original, modified, injected)
     if id == 0x100 then clear_all() end -- job change
+    -- GearSwap equips by sending its own 0x051 (equip set) / 0x050 (equip) packets
+    if injected and (id == 0x051 or id == 0x050) then
+        local was = gs_status()
+        gs.seen = os.time()
+        if gs_status() ~= was then mark() end
+    end
 end)
 
 windower.register_event('status change', function(new)
@@ -868,6 +953,7 @@ local function help()
     local lines = {
         'pos <x> <y> | reset - move the grid (or drag it); reset = middle of the screen',
         'show / hide / toggle - show or hide the grid (kept per character)',
+        'gs [on|off|status] - the GS light and Set line above the cells (needs the GearSwap hook)',
         'lock / unlock - stop or allow dragging',
         'size <pixels> - cell size (32 = the game\'s icon size)',
         'scale ui|one|<n> - window scale: game size, 1:1 pixels, or n times game size',
@@ -896,6 +982,22 @@ windower.register_event('addon command', function(...)
     local cmd = (args[1] or 'help'):lower()
     local a1 = args[2] and args[2]:lower()
 
+    -- the GearSwap hook (gearswap/user-globals.lua) talking to GearGrid: no chat
+    if cmd == 'gearswap' then
+        if a1 == 'beat' then
+            gs.beat, gs.off, gs.job = os.time(), false, args[3]
+        elseif a1 == 'set' then
+            gs.beat, gs.off = os.time(), false
+            gs.set = (table.concat(args, ' ', 3):gsub('_', ' '))
+            if gs.set == '' then gs.set = nil end
+        elseif a1 == 'off' then
+            gs.off, gs.set, gs.seen = true, nil, -1e9     -- its last packets don't count any more
+        end
+        if gs_status() ~= gs.shown_status then gs.shown_status = gs_status() end
+        mark()
+        return
+    end
+
     if cmd == 'pos' or cmd == 'position' then
         if a1 == 'reset' or a1 == 'center' then
             local g = geometry()
@@ -911,6 +1013,17 @@ windower.register_event('addon command', function(...)
         clamp_pos()
         config.save(settings); mark()
         chat(('Moved to %d, %d.'):format(settings.pos.x, settings.pos.y))
+    elseif cmd == 'gs' then
+        if a1 == 'status' then
+            local st = gs_status()
+            chat(('GearSwap: %s%s%s'):format(st == 'on' and 'on (hook reporting)' or st == 'nohook' and
+                'running, but the GearGrid hook isn\'t loaded' or 'off',
+                gs.job and (', job ' .. gs.job) or '', gs.set and (', set: ' .. gs.set) or ''))
+            return
+        end
+        local on = toggle('gs_row', a1)
+        clamp_pos()
+        chat('GearSwap row ' .. onoff(on) .. (mode == 'nui' and '.' or ' (shown by the nui display only).'))
     elseif cmd == 'show' or cmd == 'hide' or cmd == 'toggle' then
         if cmd == 'toggle' then settings.shown = (settings.shown == false)
         else settings.shown = (cmd == 'show') end
