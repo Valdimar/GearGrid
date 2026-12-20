@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '1.5'
+_addon.version = '1.6'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -112,6 +112,7 @@ local defaults = {
     hide_on_cutscene = true,
     shown = true,                    -- //gg show / hide (and Nexus's Show / Hide), per character
     gs_row = true,                   -- the GS light and Set line above the cells (nui display)
+    gs_lines = 2,                    -- lines the set name may wrap onto (1-4); the row keeps this height
     left_justify = false,
     mouse_space = 'ui',              -- ui | window: what Windower's mouse event reports (see README)
     noshare = false,                 -- nui 'noshare' flag: keep own textures
@@ -286,7 +287,9 @@ state.cell = slot_cell                              -- the classic display uses 
 
 -- The GearSwap row (GS light + the set being equipped), above the cells. Only the nui display
 -- draws it; gs_row_live is set once the display is chosen.
-local GS_ROW = 20
+local GS_LINE = 17          -- one line of the game font
+local function gs_lines() return math.max(1, math.min(4, math.floor(tonumber(settings.gs_lines) or 2))) end
+local function gs_row_h() return 3 + gs_lines() * GS_LINE end   -- 1 line = 20, 2 = 37
 local gs_row_live = false
 
 local function geometry()
@@ -298,7 +301,7 @@ local function geometry()
     if not settings.frame then pad, top = PAD_BARE, PAD_BARE
     else pad, top = PAD, (title ~= '' and PAD_TOP_TITLE or PAD_TOP) end
     local row_y = top
-    if gs_row_live and settings.gs_row then top = top + GS_ROW end
+    if gs_row_live and settings.gs_row then top = top + gs_row_h() end
     local w = pad * 2 + pitch * cols - GAP
     local h = top + pitch * rows - GAP + pad
     local padx = pad
@@ -447,7 +450,34 @@ local function draw_gs_row(b, g)
     else
         text, col = 'GearSwap off', DIM
     end
-    b:text(tx, y + 1, fit_text(text, room), col)
+    -- wrap at spaces onto the row's lines; whatever is left over is cut with "..."
+    local lines, cur = {}, ''
+    local words = {}
+    for w in text:gmatch('%S+') do words[#words + 1] = w end
+    -- the first line starts after the light; later lines use the row's full width, under it
+    local full = g.x + g.w - g.pad - x
+    local function room_of(n) return n == 1 and room or full end
+    local i, max = 1, gs_lines()
+    while i <= #words do
+        local try = cur == '' and words[i] or (cur .. ' ' .. words[i])
+        if text_width(try) <= room_of(#lines + 1) or cur == '' then
+            cur = try
+            i = i + 1
+        else
+            lines[#lines + 1] = cur
+            cur = ''
+            if #lines == max then break end
+        end
+    end
+    if #lines < max and cur ~= '' then lines[#lines + 1] = cur; cur = '' end
+    if i <= #words then                      -- more than fits: the last line ends in "..."
+        local rest = {lines[#lines]}
+        for k = i, #words do rest[#rest + 1] = words[k] end
+        lines[#lines] = fit_text(table.concat(rest, ' '), room_of(#lines))
+    end
+    for n, l in ipairs(lines) do
+        b:text(n == 1 and tx or x, y + 1 + (n - 1) * GS_LINE, fit_text(l, room_of(n)), col)
+    end
 end
 
 local function draw_grid()
@@ -954,6 +984,7 @@ local function help()
         'pos <x> <y> | reset - move the grid (or drag it); reset = middle of the screen',
         'show / hide / toggle - show or hide the grid (kept per character)',
         'gs [on|off|status] - the GS light and Set line above the cells (needs the GearSwap hook)',
+        'gs lines <1-4> - lines the set name wraps onto (default 2)',
         'lock / unlock - stop or allow dragging',
         'size <pixels> - cell size (32 = the game\'s icon size)',
         'scale ui|one|<n> - window scale: game size, 1:1 pixels, or n times game size',
@@ -1023,6 +1054,14 @@ windower.register_event('addon command', function(...)
             chat(('GearSwap: %s%s%s'):format(st == 'on' and 'on (hook reporting)' or st == 'nohook' and
                 'running, but the GearGrid hook isn\'t loaded' or 'off',
                 gs.job and (', job ' .. gs.job) or '', gs.set and (', set: ' .. gs.set) or ''))
+            return
+        end
+        if a1 == 'lines' then
+            local n = tonumber(args[3])
+            if not n then chat('The set name wraps onto ' .. gs_lines() .. ' line(s).'); return end
+            settings.gs_lines = math.max(1, math.min(4, math.floor(n)))
+            clamp_pos(); config.save(settings); mark()
+            chat('The set name wraps onto ' .. gs_lines() .. ' line(s).')
             return
         end
         local on = toggle('gs_row', a1)
