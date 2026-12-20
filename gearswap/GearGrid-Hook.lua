@@ -4,12 +4,12 @@
 
     Install (Selindrile's GearSwap):
       1. Copy this file to   Windower4/addons/GearSwap/data/User/GearGrid-Hook.lua
-      2. Add this line at the very end of   Windower4/addons/GearSwap/data/User/User-Globals.lua
+      2. Add this line at the very end of your character's globals file,
+         Windower4/addons/GearSwap/data/<Character>/<Character>-Globals.lua (Valdimar-Globals.lua):
              include('User/GearGrid-Hook.lua')
-      3. //gs reload
-    Selindrile's Sel-Include loads data/User/User-Globals.lua for every character and job (before
-    <Character>-Globals.lua and the job file), and that line loads this file with it. A GearGrid
-    update only replaces this file; your User-Globals.lua keeps your settings and binds.
+      3. //gs reload. Chat says "[GearGrid hook] loaded in GearSwap" and GearGrid "connected".
+    <Character>-Globals.lua loads for every job, so the hook does too. (Valdimar's GearSwap didn't load
+    data/User/User-Globals.lua, so the line there never ran.) Loading it twice is harmless.
 
     What it does:
       * Wraps GearSwap's equip(): each set handed to it is named, by finding that exact table under

@@ -133,13 +133,15 @@ For the set names (and a reliable on/off), GearSwap itself tells GearGrid, throu
 
 1. Copy `gearswap/GearGrid-Hook.lua` (in this folder) to
    `Windower4/addons/GearSwap/data/User/GearGrid-Hook.lua`.
-2. Add this line at the very end of `Windower4/addons/GearSwap/data/User/User-Globals.lua`:
+2. Add this line at the very end of your character's globals file,
+   `Windower4/addons/GearSwap/data/<Character>/<Character>-Globals.lua` (for Valdimar,
+   `Valdimar-Globals.lua`):
    ```lua
    include('User/GearGrid-Hook.lua')
    ```
-   Selindrile's GearSwap loads `data/User/User-Globals.lua` for every character and every job (it only
-   looks in that `User` folder for it), and that line loads the hook with it. Your `User-Globals.lua`
-   keeps your settings and binds; a GearGrid update only replaces `GearGrid-Hook.lua`.
+   Selindrile's GearSwap loads `<Character>-Globals.lua` for every job, so the hook loads with it.
+   (1.4 put this line in `data/User/User-Globals.lua`, but Valdimar's GearSwap doesn't load that file,
+   so it never ran. A line left there does no harm: the hook loads only once.)
 3. `//gs reload`. Two lines in chat show it working:
    - `[GearGrid hook 1.5] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
    - `[GearGrid] GearSwap hook connected (DRG).`: GearGrid heard from it; the light turns green.
