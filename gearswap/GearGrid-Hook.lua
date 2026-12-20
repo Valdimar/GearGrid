@@ -1,34 +1,38 @@
 --[[
-    GearGrid hook for GearSwap (Selindrile's libraries) - tells GearGrid that GearSwap is running
-    and which set it is putting on, for GearGrid's "GS" light and "Set" line.
+    GearGrid hook for GearSwap (Windower 4) - tells GearGrid that GearSwap is running and which set it
+    is putting on, for GearGrid's "GS" light and Set line. Works with any GearSwap files: Selindrile's,
+    Mote's, or your own. GearGrid itself doesn't load this file; GearSwap does.
 
-    Install (Selindrile's GearSwap):
-      1. Copy this file to   Windower4/addons/GearSwap/data/User/GearGrid-Hook.lua
-      2. Add this line at the very end of your character's globals file,
-         Windower4/addons/GearSwap/data/<Character>/<Character>-Globals.lua (Valdimar-Globals.lua):
-             include('User/GearGrid-Hook.lua')
-      3. //gs reload. Chat says "[GearGrid hook] loaded in GearSwap" and GearGrid "connected".
-    <Character>-Globals.lua loads for every job, so the hook does too. (Valdimar's GearSwap didn't load
-    data/User/User-Globals.lua, so the line there never ran.) Loading it twice is harmless.
+    Install (full steps in GearGrid's README, "GearSwap"):
+      1. Copy this file into  Windower4/addons/GearSwap/data/  (or a folder under it).
+      2. Add  include('GearGrid-Hook.lua')  (with the folder, if any: include('User/GearGrid-Hook.lua'))
+         at the end of a file GearSwap loads for every job:
+           Selindrile's:  data/<Character>/<Character>-Globals.lua
+           Mote's:        data/<Character>-Globals.lua or data/user-globals.lua
+           your own:      the end of each job file
+      3. //gs reload. Chat: "[GearGrid hook] loaded in GearSwap", then GearGrid's "connected".
+    Loading it more than once is harmless.
 
     What it does:
       * Wraps GearSwap's equip(): each set handed to it is named, by finding that exact table under
-        `sets` (e.g. "precast.WS.Stardiver", "MaxTP"), or from the path the library walked to build
-        it (mote_vars.set_breadcrumbs, e.g. "engaged.Acc.PDT").
+        `sets` (e.g. "precast.WS.Stardiver", "MaxTP"), or, with Mote's or Selindrile's library, from the
+        path the library walked to build it (mote_vars.set_breadcrumbs, e.g. "engaged.Acc.PDT"). A set
+        with no name (built on the fly, no library) is reported as "Unnamed set".
       * Once a frame at most, if the names changed, sends them to GearGrid:
             //geargrid gearswap set precast.WS.Stardiver_+_MaxTP     (spaces sent as _)
       * Every 10 seconds: //geargrid gearswap beat <job>, so GearGrid knows GearSwap is on.
       * When GearSwap unloads: //geargrid gearswap off.
-    Set geargrid_hook = false (in your <Character>-Globals.lua, say) to turn it all off.
+    Set geargrid_hook = false (in the same file, before the include) to turn it all off.
 ]]
 
 if geargrid_hook == nil then geargrid_hook = true end
-local GEARGRID_HOOK_VERSION = '1.5'
+local GEARGRID_HOOK_VERSION = '1.7'
 
 if not geargrid_hook_loaded then      -- loaded once per job file, even if included twice
     geargrid_hook_loaded = true
     local index, index_at = nil, -1e9     -- [set table] = 'path.under.sets'
     local pending, pending_n = {}, 0      -- names equipped since the last send
+    local unnamed = false                 -- a set with no name was equipped since the last send
     local last_sent, last_beat = nil, -1e9
 
     local function key_text(k)
@@ -94,6 +98,8 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
                     pending[n] = true
                     pending_n = pending_n + 1
                     pending[pending_n] = n
+                elseif not n and type((select(i, ...))) == 'table' and next((select(i, ...))) ~= nil then
+                    unnamed = true
                 end
             end
         end
@@ -103,6 +109,10 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
     windower.raw_register_event('prerender', function()
         if not geargrid_hook then return end
         local now = os.clock()
+        if pending_n == 0 and unnamed then  -- only a set with no name: say so, don't keep the old name
+            pending[1], pending_n = 'Unnamed set', 1
+        end
+        unnamed = false
         if pending_n > 0 then
             local names = {}
             for i = 1, pending_n do names[i] = pending[i] end

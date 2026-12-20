@@ -30,7 +30,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.6  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 1.7  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -59,7 +59,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.6 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-1.7 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -71,7 +71,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 1.6).
+- **Up to date** (version 1.7).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -129,29 +129,39 @@ grid every frame; it's only redrawn while a cell is glowing.
 
 Windower runs each addon on its own, so GearGrid can't look inside GearSwap by itself. The one thing it
 can see is GearSwap's equip packets, which show that GearSwap is swapping gear, but not which set.
-For the set names (and a reliable on/off), GearSwap itself tells GearGrid, through a small file:
+For the set names (and a reliable on/off), GearSwap itself tells GearGrid, through a small file,
+`gearswap/GearGrid-Hook.lua`. It works with Windower 4's GearSwap whatever your job files are built on:
+Selindrile's library, Mote's (the one that comes with GearSwap), or your own files with no library.
 
-1. Copy `gearswap/GearGrid-Hook.lua` (in this folder) to
-   `Windower4/addons/GearSwap/data/User/GearGrid-Hook.lua`.
-2. Add this line at the very end of your character's globals file,
-   `Windower4/addons/GearSwap/data/<Character>/<Character>-Globals.lua` (for Valdimar,
-   `Valdimar-Globals.lua`):
+### Installing the hook
+
+1. **Copy** `gearswap/GearGrid-Hook.lua` (in this folder) into `Windower4/addons/GearSwap/data/`.
+2. **Add one line** at the end of a file GearSwap loads for every job:
    ```lua
-   include('User/GearGrid-Hook.lua')
+   include('GearGrid-Hook.lua')
    ```
-   Selindrile's GearSwap loads `<Character>-Globals.lua` for every job, so the hook loads with it.
-   (1.4 put this line in `data/User/User-Globals.lua`, but Valdimar's GearSwap doesn't load that file,
-   so it never ran. A line left there does no harm: the hook loads only once.)
-3. `//gs reload`. Two lines in chat show it working:
-   - `[GearGrid hook 1.5] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
+   Which file depends on your GearSwap files:
+
+   | Your job files | Put the line at the end of |
+   | --- | --- |
+   | **Selindrile's** (`<Character>_<JOB>_Gear.lua`, using `Sel-Include`) | `data/<Character>/<Character>-Globals.lua` (create it if you don't have one). His `data/User/User-Globals.lua` isn't loaded on every install: it wasn't on the one this was tested on |
+   | **Mote's** (`<Character>_<JOB>.lua` that `include('Mote-Include.lua')`) | `data/<Character>-Globals.lua` or `data/user-globals.lua`; Mote's library loads both for every job (create one if you have neither) |
+   | **Your own** (no shared library) | the end of each job file you use (`data/<Character>_DRG.lua`, ...), or a file all of them `include` |
+
+   The hook can live in any folder GearSwap searches (`data/`, `data/<Character>/`, `data/common/`, or a
+   folder of your own under `data/`): then give that folder in the line, e.g.
+   `include('User/GearGrid-Hook.lua')` for `data/User/GearGrid-Hook.lua`.
+3. **`//gs reload`.** Two lines in chat show it working:
+   - `[GearGrid hook 1.7] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
    - `[GearGrid] GearSwap hook connected (DRG).`: GearGrid heard from it; the light turns green.
 
-   No "loaded" line: GearSwap isn't loading the hook; check the two file locations and the
-   `include` line. "Loaded" but no "connected": the hook's messages aren't reaching GearGrid; type
-   `//geargrid gearswap beat test` to check GearGrid's side (it should say "connected (test)").
+   No "loaded" line: GearSwap isn't reading the file with the `include` line; try another file from the
+   table (a job file always works). "Loaded" but no "connected": the hook's messages aren't reaching
+   GearGrid; type `//geargrid gearswap beat test` to check GearGrid's side (it should say
+   "connected (test)").
 
-(1.3 said to copy the hook to `GearSwap/data/user-globals.lua`. Selindrile's GearSwap never looks
-there, so the light stayed amber. That file does nothing and can be deleted.)
+Loading the hook more than once (say, from two files) is harmless. Tested in game with Selindrile's
+GearSwap; Mote's and plain job files were checked against GearSwap's and Mote's code, not in game.
 
 The row, above the cells:
 
@@ -165,7 +175,9 @@ The row, above the cells:
 `WS Stardiver`, `precast.JA.Jump` as `Jump`, `engaged.Acc.PDT` as `Engaged Acc PDT`, `midcast.Cure` as
 `Mid Cure`. When one action puts on more than one set (a weapon skill set, then `MaxTP` on top), they're
 joined with `+`. A set the library builds by combining others (`set_combine`) is named by the path it
-walked to choose it (Selindrile's `mote_vars.set_breadcrumbs`). The name wraps onto **2 lines** by
+walked to choose it (`mote_vars.set_breadcrumbs`, kept by both Mote's and Selindrile's libraries). With
+your own job files (no library), a set built on the fly has no name and shows as `Unnamed set`; sets
+equipped as you defined them (`equip(sets.engaged.Acc)`) are named as usual. The name wraps onto **2 lines** by
 default: the first beside the light, the next across the row's full width. The row keeps that height
 whatever the set, so the cells don't jump; `//gg gs lines 1-4` changes it. A name longer than that ends
 in `...`; `//gg gs status` prints it in full.
