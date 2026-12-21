@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '2.1'
+_addon.version = '2.2'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -491,9 +491,11 @@ end
 -------------------------------------------------------------------------------------------------
 local GEAR_BAGS = {0, 8, 10, 11, 12, 13, 14, 15, 16}   -- inventory and the wardrobes
 
+local aug_errors = {}             -- item id -> why extdata couldn't decode it (for //gg augs check)
 local function augments_of(it)
     if not it or not it.id or it.id == 0 then return nil end
     local ok, dec = pcall(extdata.decode, it)
+    if not ok then aug_errors[it.id] = tostring(dec) end
     if not ok or type(dec) ~= 'table' or type(dec.augments) ~= 'table' then return nil end
     local list = {}
     for _, a in ipairs(dec.augments) do
@@ -502,9 +504,16 @@ local function augments_of(it)
     return #list > 0 and list or nil
 end
 
+-- names whose initials would read as something else (Critical hit rate -> CHR, the stat)
+local AUG_NAMES = {['^Critical hit rate'] = 'Crit', ['^Crit%.? ?hit damage'] = 'CDmg', ['^Triple Attack'] = 'TA',
+    ['^Quadruple Attack'] = 'QA', ['^Magic Attack Bonus'] = 'MAB', ['^"?Mag%.? ?Atk%.? ?Bns'] = 'MAB',
+    ['^Mag%.? ?Acc'] = 'MAcc', ['^Rng%.? ?Acc'] = 'RAcc', ['^Rng%.? ?Atk'] = 'RAtk', ['^Haste'] = 'Hst',
+    ['^Damage taken'] = 'DT', ['^Magic dmg%.? taken'] = 'MDT', ['^Phys%.? dmg%.? taken'] = 'PDT'}
+
 -- 'Weapon skill damage +10%' -> WSD, 'Double Attack+10' -> DA, 'STR+20' -> STR, 'Accuracy+20' -> Acc
 local function aug_token(a)
     if a:match('^Pet:') then return 'Pet' end
+    for pat, t in pairs(AUG_NAMES) do if a:find(pat) then return t end end
     local path = a:match('^Path: ?(%w)')
     if path then return 'P-' .. path end
     local name = a:match('^([^%+%-%d%%]+)') or a
@@ -571,11 +580,22 @@ local function aug_tags(id)
                 end
             end
         end
-        -- the two that the fewest other copies share (Cichol's STR/WSD: WSD, STR), shown in augment order
-        table.sort(cand, function(p, q) if p.shared ~= q.shared then return p.shared < q.shared end return p.pos < q.pos end)
-        local two = {cand[1], cand[2]}
+        -- the ones the fewest other copies share; among equals the first and the last augment (the
+        -- cape's stat and its resin: STR ... WSD), not the middle ones (Accuracy+20 Attack+20)
+        local least = math.huge
+        for _, c in ipairs(cand) do least = math.min(least, c.shared) end
+        local group, rest = {}, {}
+        for _, c in ipairs(cand) do table.insert(c.shared == least and group or rest, c) end
+        table.sort(group, function(p, q) return p.pos < q.pos end)
+        table.sort(rest, function(p, q) if p.shared ~= q.shared then return p.shared < q.shared end return p.pos > q.pos end)
+        local two = {group[1], #group > 1 and group[#group] or rest[1]}
         table.sort(two, function(p, q) return p.pos < q.pos end)
         for _, c in ipairs(two) do tokens[#tokens + 1] = c.t end
+    elseif mode ~= 'all' then
+        -- a copy with no augments, while another copy has some: say so, or it looks like nothing changed
+        for _, other in ipairs(copies_of(s.item)) do
+            if #other > 0 then tokens = {'Base'}; break end
+        end
     end
     if #tokens == 0 then tokens = nil end
     tag_cache[id] = {key = key, at = os.clock(), tokens = tokens}
@@ -1111,7 +1131,7 @@ local function help()
         'flash [on|off|<seconds>] - a cell glows when its gear changes (default 0.8 s)',
         'frame [on|off] - the game\'s window frame, or a plain background',
         'labels [on|off] - slot names in empty cells',
-        'augs [twins|all|off] - tag a cell with what sets its copy apart (default twins)',
+        'augs [twins|all|off] - tag a cell with what sets its copy apart (default twins); augs check lists them',
         'hover [on|off|full|short] - show the item under the mouse (off by default); full adds augments and description',
         'alpha <0-255> / transparency <0-255> - icon opacity',
         'background <r> <g> <b> [a] / background <a> - plain background (frame off)',
@@ -1259,11 +1279,36 @@ windower.register_event('addon command', function(...)
         chat('Slot labels ' .. onoff(toggle('labels', a1)) .. '.')
     elseif cmd == 'augs' or cmd == 'augments' or cmd == 'tags' then
         local want = a1 == 'on' and 'twins' or a1
+        if a1 == 'check' then
+            copies_cache, tag_cache = {}, {}
+            local any = false
+            for id = 0, 15 do
+                local sl = slots[id]
+                if sl.item ~= 0 and sl.index and sl.index ~= 0 then
+                    local it = windower.ffxi.get_items(sl.bag, sl.index)
+                    local mine = augments_of(it)
+                    local copies = copies_of(sl.item)
+                    local tokens = aug_tags(id)
+                    if mine or #copies > 1 or aug_errors[sl.item] then
+                        any = true
+                        local r = res.items[sl.item]
+                        chat(('%s: %s (bag %s, slot %s), %d cop%s in inventory + wardrobes, tag: %s'):format(sl.long,
+                            r and r.en or sl.item, tostring(sl.bag), tostring(sl.index), #copies, #copies == 1 and 'y' or 'ies',
+                            tokens and table.concat(tokens, ' ') or 'none'))
+                        chat('   augments: ' .. (mine and table.concat(mine, ', ') or 'none read'))
+                        if aug_errors[sl.item] then chat('   extdata error: ' .. aug_errors[sl.item], 167) end
+                    end
+                end
+            end
+            if not any then chat('No augmented or doubled items equipped.') end
+            mark()
+            return
+        end
         if want == 'twins' or want == 'all' or want == 'off' then
             settings.augs = want
             config.save(settings); mark()
         elseif a1 then
-            chat('Use //gg augs twins|all|off.'); return
+            chat('Use //gg augs twins|all|off|check.'); return
         end
         local say = {twins = 'on items you own more than one of', all = 'on every augmented item', off = 'off'}
         chat('Augment tags ' .. (say[settings.augs] or tostring(settings.augs)) .. '.')
