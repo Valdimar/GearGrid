@@ -11,11 +11,8 @@ GalliMeter use):
 - **Inset cells** for the 16 slots, with the slot's name in an empty cell.
 - **Layouts:** Equipviewer's 4x4 by default; `//gg layout` changes the shape (see below).
 - **Flash on swap:** a cell glows gold for a moment when its gear changes, so you can watch GearSwap
-  change sets during a cast or weapon skill. `//gg flash` sets how long, or turns it off.
-- **Augment tags:** the game gives every copy of an item the same icon, so swapping one Cichol's Mantle
-  for another looked like nothing happened. A cell now shows a small tag (`STR WSD`, `DEX DA`) for an
-  item you own more than one of, made from the augments that set that copy apart, and flashes when
-  GearSwap swaps one copy for another. See "Augment tags" below.
+  change sets during a cast or weapon skill, including a swap to another copy of the same item (two
+  capes with different augments share one icon). `//gg flash` sets how long, or turns it off.
 - **Encumbrance:** an encumbered slot's icon is greyed, tinted red and crossed out.
 - **Ammo count** in the game's font, bottom-right of the ammo cell (`//gg justify` for bottom-left).
 - **Tooltip** like the game's own, **off by default** (`//gg hover on`): hover a cell for the item's icon and name (in the nameplate serif),
@@ -34,7 +31,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 2.2  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 2.3  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -63,7 +60,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
 isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-2.2 need
+when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-2.3 need
 no rebuild.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
@@ -75,7 +72,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 2.2).
+- **Up to date** (version 2.3).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -118,35 +115,6 @@ share one hook and one copy of the game's art.
 `//gg layout next` steps through them. The grid stays on screen when it changes shape. The frame's
 title (`GearGrid`) needs room, so the narrow shapes (`2x8`, `1x16`) widen to fit it; with `//gg frame off`
 there's no title and they stay tight.
-
-## Augment tags
-
-Two copies of the same item (four Cichol's Mantles, two Odyssean pieces with different augments) share
-one icon. So that you can tell which is on, a cell holding an item you own **more than one of** gets a
-tag, bottom-left, in gold:
-
-| Cape | Augments | Tag |
-| --- | --- | --- |
-| Cichol's Mantle | STR+20, Accuracy+20 Attack+20, STR+10, Weapon skill damage +10%, Damage taken-5% | `STR WSD` |
-| Cichol's Mantle | STR+20, Accuracy+20 Attack+20, STR+10, Double Attack+10%, Damage taken-5% | `STR DA` |
-| Cichol's Mantle | DEX+20, Accuracy+20 Attack+20, DEX+10, Double Attack+10%, Damage taken-5% | `DEX DA` |
-| Brigantia's Mantle | VIT+30, Eva.+20/Mag. Eva.+20, Pet: "Regen"+10, "Regen"+5 | `VIT Pet` |
-| Brigantia's Mantle | STR+25, Accuracy+20 Attack+20, Critical hit rate +10% | `STR Crit` |
-| a copy with no augments, when another copy has some | | `Base` |
-
-The tag is made from the two augments that the fewest of your other copies share (an augment every copy
-has tells nothing apart); when several are equally rare, the first and the last (the cape's stat and its
-last augment, not the Accuracy/Attack line in between). Shortened: a stat stays as it is (`STR`), one word
-gives its first three letters (`Acc`, `Enm`), more words their initials (`WSD`, `DA`, `STP`, `FC`), a few
-have names of their own (`Crit`, `CDmg`, `TA`, `QA`, `MAB`, `MAcc`, `RAcc`, `RAtk`, `Hst`, `DT`, `PDT`,
-`MDT`), `Pet: ...` gives `Pet`, and `Path: B` gives `P-B`. If both don't fit side by side, they go one above the other. Copies are looked for in
-your inventory and wardrobes (checked again at most every 30 seconds), so a copy in your Mog Safe doesn't
-count. Items with only one copy, and ammo, get no tag.
-
-`//gg augs all` tags every augmented item (from its first two augments), `//gg augs off` turns tags off,
-`//gg augs twins` (the default) goes back. `//gg augs check` lists, for each augmented or doubled item you
-have on, its augments as read, how many copies were found and its tag (and any error reading them). Hover a cell with `//gg hover on` for the full list of augments.
-The classic display doesn't draw tags.
 
 ## Flash on swap
 
@@ -268,7 +236,6 @@ see nui's draw hook, so it isn't listed in Nexus.
 | `flash [on\|off\|<seconds>]` | Glow on a cell when its gear changes (default 0.8 s, up to 5) |
 | `frame [on\|off]` | The game's window frame with the title `GearGrid`, or a plain background with no title (`background` sets its colour) |
 | `labels [on\|off]` | Slot names in empty cells |
-| `augs [twins\|all\|off]` / `augs check` | Augment tags: on items you own more than one of (default), on every augmented item, or none / list what's read for the gear you have on |
 | `hover [on\|off\|full\|short]` (or `tooltip`) | Show the item under the mouse: **off by default**. `on` or `full` shows augments and the description too, `short` just the name and slot. The gold hover outline only shows while it's on |
 | `alpha <0-255>` / `transparency <0-255>` | Icon opacity (0-1 works too) |
 | `background <r> <g> <b> [a]` / `background <a>` | Plain background colour, used with the frame off |
