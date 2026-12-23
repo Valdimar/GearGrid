@@ -53,15 +53,17 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
      folder called `GearGrid-main`: put it in `addons/` and **rename it to `GearGrid`** (Windower finds
      an addon by its folder name);
    - or unzip `GearGrid-v<version>.zip` into `addons/` (its folder is already called `GearGrid`).
-2. **Build the DLL** (below). It goes in `GearGrid/libs/_geargrid.dll`. Another addon's nui DLL won't
-   work here: the name is part of the DLL.
+2. **The DLL comes with it:** the GitHub download has `libs/_geargrid.dll` ready to use, so there's
+   nothing to build. (Building it yourself from `plugin/` is optional, see below. Another addon's nui DLL
+   won't work here: the name is part of the DLL.)
 3. In game: `//lua unload equipviewer`, then `//lua load GearGrid`. To load it every time, change
    `lua load equipviewer` to `lua load GearGrid` in `Windower4/scripts/init.txt`.
 
 **Updating:** copy the new files over the old ones in `addons/GearGrid/` and `//gg reload`; `data/` is kept (it
-isn't on GitHub or in the zips). Rebuild the DLL only
-when `plugin/` changes: the DLL keeps its own number (0.1, in `plugin/GearGridModule.cpp`), so 0.2-2.3 need
-no rebuild.
+isn't on GitHub or in the zips). The game locks a loaded DLL, so copying `libs/_geargrid.dll` over while
+GearGrid is loaded fails ("access denied"): skip that one file, or `//lua unload geargrid` first and
+`//lua load geargrid` after. The DLL only changes when `plugin/` does: it keeps its own number (0.1, in
+`plugin/GearGridModule.cpp`), so 0.2-2.3 all use the same one.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
 icons extracted to `icons/`), and chat says the DLL is missing.
@@ -79,7 +81,9 @@ says in chat which of these it is (once per load; `//gg reload` checks again):
 
 The check waits up to 3 seconds for GitHub, and the game pauses while it waits.
 
-## Building the DLL
+## Building the DLL (optional)
+
+The repo already has a built `libs/_geargrid.dll`; build your own only if you'd rather not use it.
 
 nui is a C++ library, compiled into this addon's own DLL: no installer, nothing shared with other
 addons. The source is in `plugin/`: `GearGridModule.cpp` (20 lines), `exports.def`, `build.sh` /
@@ -268,7 +272,7 @@ Settings are in `data/settings.xml`, per character (Windower's `config`): the po
 | `gearswap/GearGrid-Hook.lua` | The GearSwap hook: copy it into GearSwap (see GearSwap). GearGrid itself doesn't load it |
 | `nexus_client.lua` | Lets Nexus manage GearGrid (see Nexus); a copy of Nexus's own file, unchanged |
 | `plugin/` | The DLL's source (see Building) |
-| `libs/` | Where `_geargrid.dll` goes |
+| `libs/_geargrid.dll` | The built DLL (nui 1.3.1, DLL version 0.1), ready to use |
 
 ## Credits
 
