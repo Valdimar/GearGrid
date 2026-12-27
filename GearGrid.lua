@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '2.3'
+_addon.version = '2.4'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -98,6 +98,7 @@ local defaults = {
     tooltip_full = true,             -- the tooltip also shows augments and the item's description
     layout = '4x4',                  -- columns x rows: 4x4, 8x2, 2x8, 16x1, 1x16
     flash = 0.8,                     -- seconds a cell glows after its gear changes; 0 = off
+    match_jobhud = true,             -- 4x4: as tall as Job-HUD's window (through Nexus), cells sized to fit
     locked = false,
     ammo_text = {
         alpha = 230, red = 255, green = 255, blue = 255,
@@ -294,18 +295,38 @@ local function gs_lines() return math.max(1, math.min(4, math.floor(tonumber(set
 local function gs_row_h() return 3 + gs_lines() * GS_LINE end   -- 1 line = 20, 2 = 37
 local gs_row_live = false
 
+local mode, nexus   -- set further down (the renderer, Nexus's client)
+
+-- Job-HUD's window height in GearGrid's units, from Nexus (4x4 only), or nil.
+-- Nexus reports windows in window pixels with room for the frame (nexus.box: 16 above, 4 below).
+local function jobhud_target()
+    if not settings.match_jobhud or settings.layout ~= '4x4' or mode ~= 'nui' then return nil end
+    local list = nexus and nexus.windows and nexus.windows() or {}
+    local rs = list['Job-HUD']
+    local r = rs and rs[1]
+    if not r or not r[4] or r[4] <= 0 then return nil end
+    return r[4] / f_scale - (settings.frame and 20 or 8)
+end
+
 local function geometry()
     local cols, rows = layout_dims()
     local size = settings.size
-    local pitch = size + GAP
     local title = settings.frame and TITLE or ''
     local pad, top
     if not settings.frame then pad, top = PAD_BARE, PAD_BARE
     else pad, top = PAD, (title ~= '' and PAD_TOP_TITLE or PAD_TOP) end
     local row_y = top
     if gs_row_live and settings.gs_row then top = top + gs_row_h() end
+    -- 4x4 beside Job-HUD: cells sized so the window is exactly as tall as Job-HUD's
+    local target, extra = jobhud_target(), 0
+    if target then
+        local fit = math.floor((target - top - pad - (rows - 1) * GAP) / rows)
+        size = math.max(12, math.min(96, fit))
+        extra = math.max(0, math.floor(target - (top + rows * size + (rows - 1) * GAP + pad) + 0.5))
+    end
+    local pitch = size + GAP
     local w = pad * 2 + pitch * cols - GAP
-    local h = top + pitch * rows - GAP + pad
+    local h = top + pitch * rows - GAP + pad + extra
     local padx = pad
     local need = title_need(title)
     if need > w then padx = pad + math.floor((need - w) / 2); w = padx * 2 + pitch * cols - GAP end
@@ -724,7 +745,7 @@ end
 -- Choosing the renderer
 -------------------------------------------------------------------------------------------------
 local classic = nil
-local mode = 'nui'
+mode = 'nui'
 
 local function start_classic()
     mode = 'classic'
@@ -762,7 +783,7 @@ gs_row_live = (mode == 'nui')
 local function apply_shown() state.hidden.user = (settings.shown == false) or nil end
 apply_shown()
 
-local nexus = require('nexus_client')
+nexus = require('nexus_client')
 nexus.setup{
     nui = function() return mode == 'nui' and nui or nil end,
     rects = function()
@@ -775,7 +796,14 @@ nexus.setup{
         return {shown = not is_hidden(), locked = settings.locked and true or false}
     end,
     verbs = {show = 'show', hide = 'hide', toggle = 'toggle', lock = 'lock', unlock = 'unlock'},
+    -- (Nexus 1.1) where the other windows are: Job-HUD's height sets the 4x4 grid's
+    on_windows = function()
+        local t = jobhud_target()
+        local key = t and math.floor(t + 0.5) or false
+        if key ~= state.jobhud_h then state.jobhud_h = key; clamp_pos(); mark() end
+    end,
 }
+nexus.watch(true)
 
 local function render()
     dirty, tip_dirty = false, false
@@ -997,6 +1025,7 @@ local function help()
         'flash [on|off|<seconds>] - a cell glows when its gear changes (default 0.8 s)',
         'frame [on|off] - the game\'s window frame, or a plain background',
         'labels [on|off] - slot names in empty cells',
+        'match [on|off] - 4x4: as tall as Job-HUD (through Nexus), cells sized to fit (default on)',
         'hover [on|off|full|short] - show the item under the mouse (off by default); full adds augments and description',
         'alpha <0-255> / transparency <0-255> - icon opacity',
         'background <r> <g> <b> [a] / background <a> - plain background (frame off)',
@@ -1090,7 +1119,17 @@ windower.register_event('addon command', function(...)
         settings.size = math.max(12, math.min(96, math.floor(n)))
         clamp_pos()
         config.save(settings); mark()
-        chat('Cell size ' .. settings.size .. '.')
+        chat('Cell size ' .. settings.size .. '.' .. (jobhud_target() and
+            ' (In 4x4 beside Job-HUD the cells fit its height; //gg match off to use this size.)' or ''))
+    elseif cmd == 'match' then
+        if a1 == 'on' or a1 == 'off' then settings.match_jobhud = a1 == 'on'
+        elseif a1 then chat('Use //gg match on|off.'); return
+        else settings.match_jobhud = not settings.match_jobhud end
+        state.jobhud_h = nil
+        clamp_pos(); config.save(settings); mark()
+        local t = jobhud_target()
+        chat('Match Job-HUD\'s height (4x4) ' .. onoff(settings.match_jobhud) .. '.' ..
+            (settings.match_jobhud and not t and ' Job-HUD isn\'t showing in Nexus right now (needs Nexus and the 4x4 layout).' or ''))
     elseif cmd == 'scale' then
         if not a1 then
             chat(('Scale: %s (%.2f window pixels per unit).'):format(tostring(settings.scale), f_scale)); return
