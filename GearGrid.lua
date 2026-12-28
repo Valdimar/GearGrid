@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '2.4'
+_addon.version = '2.5'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -59,19 +59,19 @@ local function chat(msg, colour) windower.add_to_chat(colour or 207, ADDON .. ' 
 local slots = {
     [0]  = {name = 'main',       label = 'Main', long = 'Main',       pos = 0},
     [1]  = {name = 'sub',        label = 'Sub',  long = 'Sub',        pos = 1},
-    [2]  = {name = 'range',      label = 'Rng',  long = 'Range',      pos = 2},
+    [2]  = {name = 'range',      label = 'Range', long = 'Range',      pos = 2},
     [3]  = {name = 'ammo',       label = 'Ammo', long = 'Ammo',       pos = 3},
     [4]  = {name = 'head',       label = 'Head', long = 'Head',       pos = 4},
     [5]  = {name = 'body',       label = 'Body', long = 'Body',       pos = 8},
-    [6]  = {name = 'hands',      label = 'Hand', long = 'Hands',      pos = 9},
+    [6]  = {name = 'hands',      label = 'Hands',long = 'Hands',      pos = 9},
     [7]  = {name = 'legs',       label = 'Legs', long = 'Legs',       pos = 14},
     [8]  = {name = 'feet',       label = 'Feet', long = 'Feet',       pos = 15},
     [9]  = {name = 'neck',       label = 'Neck', long = 'Neck',       pos = 5},
-    [10] = {name = 'waist',      label = 'Wst',  long = 'Waist',      pos = 13},
-    [11] = {name = 'left_ear',   label = 'Ear',  long = 'Left Ear',   pos = 6},
-    [12] = {name = 'right_ear',  label = 'Ear',  long = 'Right Ear',  pos = 7},
-    [13] = {name = 'left_ring',  label = 'Ring', long = 'Left Ring',  pos = 10},
-    [14] = {name = 'right_ring', label = 'Ring', long = 'Right Ring', pos = 11},
+    [10] = {name = 'waist',      label = 'Waist',long = 'Waist',      pos = 13},
+    [11] = {name = 'left_ear',   label = 'Ear1', long = 'Left Ear',   pos = 6},
+    [12] = {name = 'right_ear',  label = 'Ear2', long = 'Right Ear',  pos = 7},
+    [13] = {name = 'left_ring',  label = 'Ring1', long = 'Left Ring',  pos = 10},
+    [14] = {name = 'right_ring', label = 'Ring2', long = 'Right Ring', pos = 11},
     [15] = {name = 'back',       label = 'Back', long = 'Back',       pos = 12},
 }
 for i = 0, 15 do slots[i].id = i; slots[i].item = 0 end
@@ -504,6 +504,34 @@ local function draw_gs_row(b, g)
     end
 end
 
+-- width of a string in the nameplate serif at `px` cap height (nui's own title_width)
+local function title_width(str, px)
+    if not tmetrics or not tmetrics[0x4D - 0x1F] then return text_width(str) end
+    local k = px / tmetrics[0x4D - 0x1F][2]
+    local w = 0
+    for i = 1, #str do
+        local b = str:byte(i)
+        if b < 0x20 or b > 0x7E then b = 0x3F end
+        local gl = tmetrics[b - 0x1F]
+        w = w + (b == 0x20 and 4 or (gl and gl[1] or 7)) * k
+    end
+    return w
+end
+
+-- An empty cell's slot name, as the game's equipment window writes it (Main, Ear1, Waist...), in the
+-- nameplate serif, as large as fits the cell (smaller cells get smaller letters, never a missing name).
+local function draw_label(b, x, y, size, label)
+    if tmetrics then
+        local px = math.max(5, math.floor(size * 0.3))
+        while px > 5 and title_width(label, px) > size - 4 do px = px - 1 end
+        local w = title_width(label, px)
+        b:title(x + (size - w) / 2, y + (size - px) / 2, px, label, 'D0D4DCA0')
+    else
+        local w = text_width(label)   -- no serif: the body font, centred even if a 5-letter name runs a little wide
+        b:text(x + (size - w) / 2, y + (size - 16) / 2, label, 'FFFFFF50')
+    end
+end
+
 local function draw_grid()
     local g = geometry()
     local b = L.new()
@@ -528,8 +556,7 @@ local function draw_grid()
         if s.item ~= 0 then
             b:icon(x, y, size, s.item, icon_col, enc)
         elseif settings.labels then
-            local w = text_width(s.label)
-            if w <= size - 2 then b:text(x + (size - w) / 2, y + (size - 16) / 2, s.label, 'FFFFFF38') end
+            draw_label(b, x, y, size, s.label)
         end
         if enc then
             b:rect(x, y, x + size, y + size, 'C0202050')
@@ -561,20 +588,6 @@ local mouse_lua = {x = 0, y = 0}
 
 local BLUE, BODY = '9FD2FFFF', 'D8DCE4FF'
 local NAME_PX = 18
-
--- width of a string in the nameplate serif at `px` cap height (nui's own title_width)
-local function title_width(str, px)
-    if not tmetrics or not tmetrics[0x4D - 0x1F] then return text_width(str) end
-    local k = px / tmetrics[0x4D - 0x1F][2]
-    local w = 0
-    for i = 1, #str do
-        local b = str:byte(i)
-        if b < 0x20 or b > 0x7E then b = 0x3F end
-        local gl = tmetrics[b - 0x1F]
-        w = w + (b == 0x20 and 4 or (gl and gl[1] or 7)) * k
-    end
-    return w
-end
 
 local function ascii(str) return (str:gsub('[^\32-\126]', '?')) end
 

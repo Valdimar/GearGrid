@@ -8,7 +8,9 @@ GalliMeter use):
   game and the grid follows within two seconds). `//gg frame off` gives a plain background instead.
 - **Real item icons** read straight from your install by item id: no `icons/` folder of extracted
   BMPs, nothing to extract the first time you equip something.
-- **Inset cells** for the 16 slots, with the slot's name in an empty cell.
+- **Inset cells** for the 16 slots, with the slot's name in an empty cell, in the game's own words (Main,
+  Sub, Range, Ammo, Head, Neck, Ear1, Ear2, Body, Hands, Ring1, Ring2, Back, Waist, Legs, Feet), sized to
+  fit the cell.
 - **Layouts:** Equipviewer's 4x4 by default; `//gg layout` changes the shape (see below).
 - **As tall as Job-HUD:** in the 4x4 layout, with [Nexus](https://github.com/Valdimar/Nexus) and
   [Job-HUD](https://github.com/Valdimar/Job-HUD) loaded, the grid is exactly as tall as Job-HUD's window, its
@@ -34,7 +36,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 2.4  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 2.5  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -66,7 +68,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 isn't on GitHub or in the zips). The game locks a loaded DLL, so copying `libs/_geargrid.dll` over while
 GearGrid is loaded fails ("access denied"): skip that one file, or `//lua unload geargrid` first and
 `//lua load geargrid` after. The DLL only changes when `plugin/` does: it keeps its own number (0.1, in
-`plugin/GearGridModule.cpp`), so 0.2-2.4 all use the same one.
+`plugin/GearGridModule.cpp`), so 0.2-2.5 all use the same one.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
 icons extracted to `icons/`), and chat says the DLL is missing.
@@ -77,7 +79,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 2.4).
+- **Up to date** (version 2.5).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -250,7 +252,7 @@ see nui's draw hook, so it isn't listed in Nexus.
 | `layout [4x4\|8x2\|2x8\|16x1\|1x16\|next]` | Shape of the grid, columns x rows (default `4x4`) |
 | `flash [on\|off\|<seconds>]` | Glow on a cell when its gear changes (default 0.8 s, up to 5) |
 | `frame [on\|off]` | The game's window frame with the title `GearGrid`, or a plain background with no title (`background` sets its colour) |
-| `labels [on\|off]` | Slot names in empty cells |
+| `labels [on\|off]` | Slot names in empty cells, as the game's equipment window writes them |
 | `match [on\|off]` | 4x4: as tall as Job-HUD's window, through Nexus (default on) |
 | `hover [on\|off\|full\|short]` (or `tooltip`) | Show the item under the mouse: **off by default**. `on` or `full` shows augments and the description too, `short` just the name and slot. The gold hover outline only shows while it's on |
 | `alpha <0-255>` / `transparency <0-255>` | Icon opacity (0-1 works too) |
