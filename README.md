@@ -14,7 +14,7 @@ GalliMeter use):
 - **Layouts:** Equipviewer's 4x4 by default; `//gg layout` changes the shape (see below).
 - **As tall as Job-HUD:** in the 4x4 layout, with [Nexus](https://github.com/Valdimar/Nexus) and
   [Job-HUD](https://github.com/Valdimar/Job-HUD) loaded, the grid is exactly as tall as Job-HUD's window, its
-  cells sized to fit. `//gg match off` turns that off.
+  cells sized to fit, and it keeps that height when Job-HUD is unloaded. `//gg match off` turns that off.
 - **Flash on swap:** a cell glows gold for a moment when its gear changes, so you can watch GearSwap
   change sets during a cast or weapon skill, including a swap to another copy of the same item (two
   capes with different augments share one icon). `//gg flash` sets how long, or turns it off.
@@ -36,7 +36,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 2.5  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 2.6  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -68,7 +68,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 isn't on GitHub or in the zips). The game locks a loaded DLL, so copying `libs/_geargrid.dll` over while
 GearGrid is loaded fails ("access denied"): skip that one file, or `//lua unload geargrid` first and
 `//lua load geargrid` after. The DLL only changes when `plugin/` does: it keeps its own number (0.1, in
-`plugin/GearGridModule.cpp`), so 0.2-2.5 all use the same one.
+`plugin/GearGridModule.cpp`), so 0.2-2.6 all use the same one.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
 icons extracted to `icons/`), and chat says the DLL is missing.
@@ -79,7 +79,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 2.5).
+- **Up to date** (version 2.6).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -124,8 +124,9 @@ share one hook and one copy of the game's art.
 **Beside Job-HUD (4x4 only):** with Nexus and Job-HUD loaded, Nexus tells GearGrid where Job-HUD's window is,
 and the 4x4 grid takes the same height: the cells grow or shrink to fit (so the grid gets wider or narrower
 with them), and any pixel or two left over goes under the bottom row. It follows Job-HUD as it changes (a new
-job, another layout of Job-HUD's) within a few frames. Without Job-HUD showing, or in any other layout, the
-cells are `//gg size` again. `//gg match off` keeps `//gg size` always, `//gg match on` goes back. Needs Nexus
+job, another layout of Job-HUD's) within a few frames. GearGrid remembers Job-HUD's last height (per
+character), so with Job-HUD unloaded or hidden the 4x4 grid stays that tall, across reloads too; until
+Job-HUD has been seen once with Nexus, and in the other layouts, the cells are `//gg size`. `//gg match off` keeps `//gg size` always, `//gg match on` goes back. Needs Nexus
 1.1 or later (its window sharing).
 
 `//gg layout next` steps through them. The grid stays on screen when it changes shape. The frame's
@@ -253,7 +254,7 @@ see nui's draw hook, so it isn't listed in Nexus.
 | `flash [on\|off\|<seconds>]` | Glow on a cell when its gear changes (default 0.8 s, up to 5) |
 | `frame [on\|off]` | The game's window frame with the title `GearGrid`, or a plain background with no title (`background` sets its colour) |
 | `labels [on\|off]` | Slot names in empty cells, as the game's equipment window writes them |
-| `match [on\|off]` | 4x4: as tall as Job-HUD's window, through Nexus (default on) |
+| `match [on\|off]` | 4x4: as tall as Job-HUD's window, through Nexus, kept when Job-HUD is gone (default on) |
 | `hover [on\|off\|full\|short]` (or `tooltip`) | Show the item under the mouse: **off by default**. `on` or `full` shows augments and the description too, `short` just the name and slot. The gold hover outline only shows while it's on |
 | `alpha <0-255>` / `transparency <0-255>` | Icon opacity (0-1 works too) |
 | `background <r> <g> <b> [a]` / `background <a>` | Plain background colour, used with the frame off |

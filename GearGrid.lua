@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '2.5'
+_addon.version = '2.6'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -99,6 +99,7 @@ local defaults = {
     layout = '4x4',                  -- columns x rows: 4x4, 8x2, 2x8, 16x1, 1x16
     flash = 0.8,                     -- seconds a cell glows after its gear changes; 0 = off
     match_jobhud = true,             -- 4x4: as tall as Job-HUD's window (through Nexus), cells sized to fit
+    jobhud_h = 0,                    -- Job-HUD's last window height (GearGrid units, frame included): kept when it's gone
     locked = false,
     ammo_text = {
         alpha = 230, red = 255, green = 255, blue = 255,
@@ -304,8 +305,20 @@ local function jobhud_target()
     local list = nexus and nexus.windows and nexus.windows() or {}
     local rs = list['Job-HUD']
     local r = rs and rs[1]
-    if not r or not r[4] or r[4] <= 0 then return nil end
-    return r[4] / f_scale - (settings.frame and 20 or 8)
+    local h
+    if r and r[4] and r[4] > 0 then h = r[4] / f_scale
+    else h = tonumber(settings.jobhud_h) or 0 end   -- Job-HUD unloaded or hidden: its last height
+    if h <= 0 then return nil end
+    return h - (settings.frame and 20 or 8)
+end
+
+-- Remember Job-HUD's height (per character) so the 4x4 grid keeps it when Job-HUD isn't there.
+local function remember_jobhud()
+    local list = nexus and nexus.windows and nexus.windows() or {}
+    local r = list['Job-HUD'] and list['Job-HUD'][1]
+    if not (r and r[4] and r[4] > 0) then return end
+    local h = math.floor(r[4] / f_scale + 0.5)
+    if h ~= tonumber(settings.jobhud_h) then settings.jobhud_h = h; config.save(settings) end
 end
 
 local function geometry()
@@ -811,6 +824,7 @@ nexus.setup{
     verbs = {show = 'show', hide = 'hide', toggle = 'toggle', lock = 'lock', unlock = 'unlock'},
     -- (Nexus 1.1) where the other windows are: Job-HUD's height sets the 4x4 grid's
     on_windows = function()
+        remember_jobhud()
         local t = jobhud_target()
         local key = t and math.floor(t + 0.5) or false
         if key ~= state.jobhud_h then state.jobhud_h = key; clamp_pos(); mark() end
@@ -1133,7 +1147,7 @@ windower.register_event('addon command', function(...)
         clamp_pos()
         config.save(settings); mark()
         chat('Cell size ' .. settings.size .. '.' .. (jobhud_target() and
-            ' (In 4x4 beside Job-HUD the cells fit its height; //gg match off to use this size.)' or ''))
+            ' (In 4x4 the cells fit Job-HUD\'s height; //gg match off to use this size.)' or ''))
     elseif cmd == 'match' then
         if a1 == 'on' or a1 == 'off' then settings.match_jobhud = a1 == 'on'
         elseif a1 then chat('Use //gg match on|off.'); return
@@ -1142,7 +1156,7 @@ windower.register_event('addon command', function(...)
         clamp_pos(); config.save(settings); mark()
         local t = jobhud_target()
         chat('Match Job-HUD\'s height (4x4) ' .. onoff(settings.match_jobhud) .. '.' ..
-            (settings.match_jobhud and not t and ' Job-HUD isn\'t showing in Nexus right now (needs Nexus and the 4x4 layout).' or ''))
+            (settings.match_jobhud and not t and ' No Job-HUD height seen yet: load Job-HUD once with Nexus (in the 4x4 layout), and GearGrid keeps that height from then on.' or ''))
     elseif cmd == 'scale' then
         if not a1 then
             chat(('Scale: %s (%.2f window pixels per unit).'):format(tostring(settings.scale), f_scale)); return
