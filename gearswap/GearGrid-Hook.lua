@@ -19,14 +19,15 @@
         path the library walked to build it (mote_vars.set_breadcrumbs, e.g. "engaged.Acc.PDT"). A set
         with no name (built on the fly, no library) is reported as "Unnamed set".
       * Once a frame at most, if the names changed, sends them to GearGrid:
-            //geargrid gearswap set precast.WS.Stardiver_+_MaxTP     (spaces sent as _)
-      * Every 10 seconds: //geargrid gearswap beat <job>, so GearGrid knows GearSwap is on.
+            //geargrid gearswap set precast.WS.Stardiver_+_MaxTP     (spaces sent as _, 300 characters at most)
+      * Every 10 seconds: //geargrid gearswap beat <job> <hook version>, so GearGrid knows GearSwap is
+        on (and can say when this copy of the hook is older than the one GearGrid ships).
       * When GearSwap unloads: //geargrid gearswap off.
     Set geargrid_hook = false (in the same file, before the include) to turn it all off.
 ]]
 
 if geargrid_hook == nil then geargrid_hook = true end
-local GEARGRID_HOOK_VERSION = '1.9'
+local GEARGRID_HOOK_VERSION = '1.10'
 
 if not geargrid_hook_loaded then      -- loaded once per job file, even if included twice
     geargrid_hook_loaded = true
@@ -127,7 +128,8 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         add_to_chat(207, '[GearGrid hook ' .. GEARGRID_HOOK_VERSION .. '] loaded in GearSwap ('
             .. tostring(player and player.main_job or '?') .. ').')
     end
-    send('beat ' .. tostring(player and player.main_job or '?'))   -- right away, not on the next frame
+    -- beat <job> <hook version>: the version lets GearGrid tell you when this copy is out of date
+    send('beat ' .. tostring(player and player.main_job or '?') .. ' ' .. GEARGRID_HOOK_VERSION)   -- right away
 
     local gs_equip = equip
     function equip(...)
@@ -158,6 +160,9 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
             for i = 1, pending_n do names[i] = pending[i] end
             pending, pending_n = {}, 0
             local text = table.concat(names, ' + '):gsub('%s', '_')
+            -- Never a long command: Windower's Hook.dll copies a command into a fixed buffer, and one of
+            -- about 2,060 characters overran it and closed the game (seen with hook 1.5).
+            if #text > 300 then text = text:sub(1, 297) .. '...' end
             if text ~= last_sent then
                 last_sent = text
                 send('set ' .. text)
@@ -165,7 +170,7 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         end
         if now - last_beat >= 10 then
             last_beat = now
-            send('beat ' .. tostring(player and player.main_job or '?'))
+            send('beat ' .. tostring(player and player.main_job or '?') .. ' ' .. GEARGRID_HOOK_VERSION)
         end
     end)
 

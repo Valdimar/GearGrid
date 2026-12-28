@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '2.6'
+_addon.version = '2.7'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -432,6 +432,19 @@ end
 local GS_BEAT_TIMEOUT = 25        -- seconds without a heartbeat: GearSwap is off
 local GS_SEEN_WINDOW = 60         -- seconds an equip packet from GearSwap counts as "running"
 local gs = {beat = -1e9, off = true, set = nil, job = nil, seen = -1e9}
+local HOOK_CURRENT = '1.10'      -- the gearswap/GearGrid-Hook.lua this GearGrid ships
+
+-- '1.9' < '1.10': compared piece by piece, like the update check
+local function version_less(a, b)
+    local pa, pb = {}, {}
+    for n in tostring(a):gmatch('%d+') do pa[#pa + 1] = tonumber(n) end
+    for n in tostring(b):gmatch('%d+') do pb[#pb + 1] = tonumber(n) end
+    for i = 1, math.max(#pa, #pb) do
+        local x, y = pa[i] or 0, pb[i] or 0
+        if x ~= y then return x < y end
+    end
+    return false
+end
 
 -- 'on' (the hook is reporting), 'nohook' (GearSwap is swapping, no hook), or 'off'
 local function gs_status()
@@ -1076,6 +1089,18 @@ windower.register_event('addon command', function(...)
 
     -- the GearSwap hook (gearswap/GearGrid-Hook.lua) talking to GearGrid: no chat
     if cmd == 'gearswap' then
+        -- The copy of the hook inside GearSwap isn't updated with GearGrid. Hooks before 1.10 send no
+        -- version with their beat and no cap on the set name: 1.5's ran past 2,000 characters on
+        -- Selindrile's idle re-picks and crashed the game (Windower's Hook.dll, stack buffer overrun).
+        local old = (a1 == 'beat' and version_less(args[4] or '0', HOOK_CURRENT))
+            or (a1 == 'set' and #(table.concat(args, ' ', 3)) > 300)
+        if old and not gs.warned_old then
+            gs.warned_old = true
+            chat(('The GearGrid hook inside GearSwap is out of date (%s; GearGrid ships %s). Older hooks can crash '
+                .. 'the game. Copy gearswap/GearGrid-Hook.lua from the GearGrid folder over the copy in '
+                .. 'GearSwap/data (where your include line points), then //gs reload.')
+                :format(a1 == 'beat' and args[4] and ('hook ' .. args[4]) or 'before 1.10', HOOK_CURRENT), 167)
+        end
         if (a1 == 'beat' or a1 == 'set') and not gs.announced then
             gs.announced = true             -- once per load: the hook is working
             chat('GearSwap hook connected' .. (a1 == 'beat' and args[3] and (' (' .. args[3] .. ').') or '.'))
@@ -1084,7 +1109,7 @@ windower.register_event('addon command', function(...)
             gs.beat, gs.off, gs.job = os.time(), false, args[3]
         elseif a1 == 'set' then
             gs.beat, gs.off = os.time(), false
-            gs.set = (table.concat(args, ' ', 3):gsub('_', ' '))
+            gs.set = (table.concat(args, ' ', 3):sub(1, 300):gsub('_', ' '))
             if gs.set == '' then gs.set = nil end
         elseif a1 == 'off' then
             gs.off, gs.set, gs.seen = true, nil, -1e9     -- its last packets don't count any more
