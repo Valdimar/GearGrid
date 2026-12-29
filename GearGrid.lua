@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '2.7'
+_addon.version = '2.8'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -115,6 +115,7 @@ local defaults = {
     shown = true,                    -- //gg show / hide (and Nexus's Show / Hide), per character
     gs_row = true,                   -- the GS light and Set line above the cells (nui display)
     gs_lines = 2,                    -- lines the set name may wrap onto (1-4); the row keeps this height
+    gs_sets = 2,                     -- sets named on the Set line (1-9): the weapons set and the base set; layers on top are left off
     left_justify = false,
     mouse_space = 'ui',              -- ui | window: what Windower's mouse event reports (see README)
     noshare = false,                 -- nui 'noshare' flag: keep own textures
@@ -480,6 +481,10 @@ local function gs_short(full)
         end
         parts[#parts + 1] = (part:gsub('%.', ' '):gsub('^%s+', ''):gsub('%s+$', ''))
     end
+    -- Only the first few: the weapons set and the base set (Idle, Engaged, WS ...). The layers a
+    -- library adds on top (DuskIdle, NightIdle, Kiting, ExtraRegen) stay in //gg gs status.
+    local keep = math.max(1, math.min(9, math.floor(tonumber(settings.gs_sets) or 2)))
+    while #parts > keep do table.remove(parts) end
     return table.concat(parts, ' + ')
 end
 
@@ -1065,6 +1070,7 @@ local function help()
         'flash [on|off|<seconds>] - a cell glows when its gear changes (default 0.8 s)',
         'frame [on|off] - the game\'s window frame, or a plain background',
         'labels [on|off] - slot names in empty cells',
+        'gs sets <1-9> - how many sets the Set line names (default 2: weapons + base set)',
         'match [on|off] - 4x4: as tall as Job-HUD (through Nexus), cells sized to fit (default on)',
         'hover [on|off|full|short] - show the item under the mouse (off by default); full adds augments and description',
         'alpha <0-255> / transparency <0-255> - icon opacity',
@@ -1140,6 +1146,15 @@ windower.register_event('addon command', function(...)
             chat(('GearSwap: %s%s%s'):format(st == 'on' and 'on (hook reporting)' or st == 'nohook' and
                 'running, but the GearGrid hook isn\'t loaded' or 'off',
                 gs.job and (', job ' .. gs.job) or '', gs.set and (', set: ' .. gs.set) or ''))
+            return
+        end
+        if a1 == 'sets' then
+            local n = tonumber(args[3])
+            if n then
+                settings.gs_sets = math.max(1, math.min(9, math.floor(n)))
+                config.save(settings); mark()
+            end
+            chat('The Set line names the first ' .. settings.gs_sets .. ' set(s); //gg gs status prints them all.')
             return
         end
         if a1 == 'lines' then

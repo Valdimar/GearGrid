@@ -36,7 +36,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 2.7  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 2.8  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -68,7 +68,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 isn't on GitHub or in the zips). The game locks a loaded DLL, so copying `libs/_geargrid.dll` over while
 GearGrid is loaded fails ("access denied"): skip that one file, or `//lua unload geargrid` first and
 `//lua load geargrid` after. The DLL only changes when `plugin/` does: it keeps its own number (0.1, in
-`plugin/GearGridModule.cpp`), so 0.2-2.7 all use the same one.
+`plugin/GearGridModule.cpp`), so 0.2-2.8 all use the same one.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
 icons extracted to `icons/`), and chat says the DLL is missing.
@@ -79,7 +79,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 2.7).
+- **Up to date** (version 2.8).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -207,7 +207,9 @@ any named set layered on top of it: a regen set worn over the idle set below som
 a one-off table (`set_combine(meleeSet, {neck="Agelast Torque"})`) has no name and adds nothing. With
 your own job files (no library), a set built on the fly from named sets is named the same way; one made
 only from one-off tables shows as `Unnamed set`. Sets equipped as you defined them (`equip(sets.engaged.Acc)`)
-are named as usual. The name wraps onto **2 lines** by
+are named as usual. **The row names only the first 2 sets** (the weapons set and the base set:
+`GaeBuide + Idle`); the layers a library adds on top (`DuskIdle`, `NightIdle`, `Kiting`, `ExtraRegen`) are left
+off the row but kept in `//gg gs status`. `//gg gs sets <1-9>` changes how many. The name wraps onto **2 lines** by
 default: the first beside the light, the next across the row's full width. The row keeps that height
 whatever the set, so the cells don't jump; `//gg gs lines 1-4` changes it. A name longer than that ends
 in `...`; `//gg gs status` prints it in full.
@@ -253,6 +255,7 @@ see nui's draw hook, so it isn't listed in Nexus.
 | --- | --- |
 | `pos <x> <y>` / `pos reset` | Move the grid (or drag it) / put it in the middle of the screen |
 | `gs lines <1-4>` | Lines the set name wraps onto (default 2) |
+| `gs sets <1-9>` | How many sets the row names (default 2: the weapons set and the base set); `gs status` lists all |
 | `gs [on\|off]` / `gs status` | The GS light and Set line above the cells (on by default) / GearSwap's state and the full set name in chat |
 | `show` / `hide` / `toggle` | Show or hide the grid. Kept per character: a hidden grid stays hidden through reloads, and chat says so when it loads |
 | `lock` / `unlock` | Stop the grid being dragged, or allow it again |
