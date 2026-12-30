@@ -22,16 +22,22 @@
             //geargrid gearswap set precast.WS.Stardiver_+_MaxTP     (spaces sent as _, 300 characters at most)
       * Every 10 seconds: //geargrid gearswap beat <job> <hook version>, so GearGrid knows GearSwap is
         on (and can say when this copy of the hook is older than the one GearGrid ships).
+      * When the slots GearSwap won't swap change (gs disable / gs enable): //geargrid gearswap lock 4,5
+        (slot ids, '-' for none), so GearGrid can mark those cells.
       * When GearSwap unloads: //geargrid gearswap off.
     Set geargrid_hook = false (in the same file, before the include) to turn it all off.
 ]]
 
 if geargrid_hook == nil then geargrid_hook = true end
-local GEARGRID_HOOK_VERSION = '1.10'
+local GEARGRID_HOOK_VERSION = '1.11'
 
 if not geargrid_hook_loaded then      -- loaded once per job file, even if included twice
     geargrid_hook_loaded = true
     local index, index_at = nil, -1e9     -- [set table] = 'path.under.sets'
+    -- Tables already looked for and not under `sets` (one-off tables like {neck="Agelast Torque"}):
+    -- not looked for again, so they don't make the whole of `sets` be walked over and over.
+    local missed = setmetatable({}, {__mode = 'k'})
+    local REBUILD = 30                    -- seconds between walks of `sets` on a miss (sets rarely change)
     local pending, pending_n = {}, 0      -- names equipped since the last send
     local unnamed = false                 -- a set with no name was equipped since the last send
     local last_sent, last_beat = nil, -1e9
@@ -65,9 +71,10 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         if type(set) ~= 'table' then return nil end
         if not index then build_index() end
         local n = index[set]
-        if not n and os.clock() - index_at > 5 then build_index(); n = index[set] end
+        if not n and not missed[set] and os.clock() - index_at > REBUILD then build_index(); n = index[set] end
         if n then return n end
         if combined[set] then return combined[set] end
+        missed[set] = true
         -- a set the library built (set_combine): the path it walked to get there
         local crumbs = mote_vars and mote_vars.set_breadcrumbs
         if crumbs and #crumbs > 0 then
@@ -92,7 +99,8 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         if type(set) ~= 'table' then return nil end
         if not index then build_index() end
         local n = index[set] or combined[set]
-        if not n and os.clock() - index_at > 5 then build_index(); n = index[set] end
+        if not n and not missed[set] and os.clock() - index_at > REBUILD then build_index(); n = index[set] end
+        if not n then missed[set] = true end
         return n
     end
 
@@ -148,9 +156,24 @@ if not geargrid_hook_loaded then      -- loaded once per job file, even if inclu
         return gs_equip(...)
     end
 
+    -- The slots GearSwap won't swap (gs disable): GearSwap's own disable_table, slot ids 0-15.
+    local last_locks, last_lock_check = nil, -1e9
+    local function locks_text()
+        local dt = type(gearswap) == 'table' and rawget(gearswap, 'disable_table') or nil
+        if type(dt) ~= 'table' then return '-' end
+        local ids = {}
+        for id = 0, 15 do if dt[id] then ids[#ids + 1] = tostring(id) end end
+        return #ids > 0 and table.concat(ids, ',') or '-'
+    end
+
     windower.raw_register_event('prerender', function()
         if not geargrid_hook then return end
         local now = os.clock()
+        if now - last_lock_check >= 0.5 then
+            last_lock_check = now
+            local lt = locks_text()
+            if lt ~= last_locks then last_locks = lt; send('lock ' .. lt) end
+        end
         if pending_n == 0 and unnamed then  -- only a set with no name: say so, don't keep the old name
             pending[1], pending_n = 'Unnamed set', 1
         end

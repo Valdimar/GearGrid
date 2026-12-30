@@ -20,6 +20,9 @@ GalliMeter use):
   capes with different augments share one icon). `//gg flash` sets how long, or turns it off.
 - **Encumbrance:** an encumbered slot's icon is greyed, tinted red and crossed out.
 - **Ammo count** in the game's font, bottom-right of the ammo cell (`//gg justify` for bottom-left).
+  `//gg ammo warn 20` turns it orange at 20 or fewer and red at 10 or fewer (off by default).
+- **Lock marks:** a small gold padlock on a cell GearSwap won't swap (`//gs disable`, or an addon locking
+  slots), so you can see why that slot isn't changing. Needs hook 1.11.
 - **Tooltip** like the game's own, **off by default** (`//gg hover on`): hover a cell for the item's icon and name (in the nameplate serif),
   its slot and which bag it's in (Inventory, Wardrobe 3...), its **augments**, its **description**, the ammo count and "Encumbered". `//gg hover short`
   for just the name and slot.
@@ -36,7 +39,7 @@ GalliMeter use):
 Everything else is Equipviewer 3.3.1: the same packets, the same slot layout, hide while zoning and in
 cutscenes, the same toggles.
 
-**Author:** Valdimar @ Phoenix  **Version:** 2.8  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
+**Author:** Valdimar @ Phoenix  **Version:** 2.9  **Commands:** `//gg`, `//geargrid`  **GitHub:** [Valdimar/GearGrid](https://github.com/Valdimar/GearGrid)
 
 Based on Equipviewer 3.3.1 by Tako and Rubenator (Windower's own addon, BSD licence, kept at the top of
 `GearGrid.lua`).
@@ -68,7 +71,7 @@ background colour and the toggles) from `addons/equipviewer/data/settings.xml`, 
 isn't on GitHub or in the zips). The game locks a loaded DLL, so copying `libs/_geargrid.dll` over while
 GearGrid is loaded fails ("access denied"): skip that one file, or `//lua unload geargrid` first and
 `//lua load geargrid` after. The DLL only changes when `plugin/` does: it keeps its own number (0.1, in
-`plugin/GearGridModule.cpp`), so 0.2-2.8 all use the same one.
+`plugin/GearGridModule.cpp`), so 0.2-2.9 all use the same one.
 
 **Without the DLL** the addon still works: it falls back to Equipviewer's own display (Windower images,
 icons extracted to `icons/`), and chat says the DLL is missing.
@@ -79,7 +82,7 @@ A few seconds after you log in, GearGrid reads the version of `GearGrid.lua` on 
 the repo) and
 says in chat which of these it is (once per load; `//gg reload` checks again):
 
-- **Up to date** (version 2.8).
+- **Up to date** (version 2.9).
 - **UPDATE AVAILABLE** (in a different colour): a newer version is on GitHub.
 - **Newer than GitHub:** your copy hasn't been released yet.
 - **Couldn't check:** no HTTPS support, or GitHub didn't answer.
@@ -171,7 +174,7 @@ Selindrile's library, Mote's (the one that comes with GearSwap), or your own fil
    folder of your own under `data/`): then give that folder in the line, e.g.
    `include('User/GearGrid-Hook.lua')` for `data/User/GearGrid-Hook.lua`.
 3. **`//gs reload`.** Two lines in chat show it working:
-   - `[GearGrid hook 1.10] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
+   - `[GearGrid hook 1.11] loaded in GearSwap (DRG).`: GearSwap loaded the hook (once per GearSwap session).
    - `[GearGrid] GearSwap hook connected (DRG).`: GearGrid heard from it; the light turns green.
 
    No "loaded" line: GearSwap isn't reading the file with the `include` line; try another file from the
@@ -181,7 +184,8 @@ Selindrile's library, Mote's (the one that comes with GearSwap), or your own fil
 
 **Updating GearGrid doesn't update the hook:** GearSwap loads its own copy, so after a GearGrid update that
 changes `gearswap/GearGrid-Hook.lua`, copy it over the one in GearSwap again and `//gs reload`. GearGrid tells
-you in chat (once per load) when the copy GearSwap runs is older than the one it ships. **Hooks before 1.10 can
+you in chat (once per load) when the copy GearSwap runs is older than the one it ships: in red when it can
+crash the game (before 1.10, or a copy that doesn't report its version), otherwise as a plain note. **Hooks before 1.10 can
 crash the game:** hook 1.5's set name grew on every idle re-pick with Selindrile's library, and a command of
 about 2,000 characters overran a fixed buffer in Windower's Hook.dll (fixed in 1.8; since 1.10 the set name
 sent is never over 300 characters).
@@ -196,6 +200,9 @@ The row, above the cells:
 | **green** `GS` | GearSwap is on: the hook has reported in the last 25 seconds. The set it last put on is shown beside it |
 | **amber** `GS` | GearSwap is swapping gear (its equip packets were seen in the last minute), but the hook isn't loaded: "No hook (see README)" |
 | **red** `GS` | GearSwap is off: it unloaded, or nothing has been heard from it |
+
+While GearSwap isn't on, the row is one line tall (there's no set to name); it goes back to its 2 lines when
+the hook reports in. Beside Job-HUD the grid stays Job-HUD's height either way (the cells take the room).
 
 **The set name** is the set's place under `sets`, shortened for the row: `precast.WS.Stardiver` shows as
 `WS Stardiver`, `precast.JA.Jump` as `Jump`, `engaged.Acc.PDT` as `Engaged Acc PDT`, `midcast.Cure` as
@@ -217,7 +224,8 @@ in `...`; `//gg gs status` prints it in full.
 What the hook does, all in that one file: it wraps GearSwap's `equip()` and `set_combine()` (GearSwap
 still gets every call unchanged, and the same sets back), names each set handed to it, and once a frame at most, when the names change, runs
 `//geargrid gearswap set <names>` (300 characters at most). Every 10 seconds it runs
-`//geargrid gearswap beat <job> <hook version>`, and when
+`//geargrid gearswap beat <job> <hook version>`; when the slots GearSwap has disabled change,
+`//geargrid gearswap lock <slot ids>` (`-` for none); and when
 GearSwap unloads, `//geargrid gearswap off`. GearGrid prints nothing for them. With GearGrid unloaded
 there's nothing to receive them, and Windower may note an unknown command in its console (not checked in
 game). To stop them, put `geargrid_hook = false` in your `<Character>-Globals.lua`.
@@ -270,6 +278,7 @@ see nui's draw hook, so it isn't listed in Nexus.
 | `alpha <0-255>` / `transparency <0-255>` | Icon opacity (0-1 works too) |
 | `background <r> <g> <b> [a]` / `background <a>` | Plain background colour, used with the frame off |
 | `ammocount` | Show or hide the ammo count |
+| `ammo warn <n>\|off` | Ammo count orange at n or fewer, red at half that (off by default) |
 | `encumbrance` | Show or hide encumbrance |
 | `justify` | Ammo count bottom-right or bottom-left |
 | `hideonzone` / `hideoncutscene` | Hide while zoning / in cutscenes and NPC menus |
@@ -280,7 +289,7 @@ see nui's draw hook, so it isn't listed in Nexus.
 | `testenc` | Show every slot as encumbered, to see how it looks |
 | `refresh` | Re-read all 16 slots |
 | `reload` | Reload GearGrid (same as `//lua r geargrid`) |
-| `debug [on\|off]` | List the slots / log every slot update to chat |
+| `debug [on\|off]` | List the slots / log every slot update to chat (it says when a swap was to another copy of the same item, and whether the cell flashed) |
 
 Settings are in `data/settings.xml`, per character (Windower's `config`): the position, `noshare`
 (nui's private-texture flag) and the colours of the ammo count are only there.

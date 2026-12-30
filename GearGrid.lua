@@ -29,7 +29,7 @@
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 _addon.name = 'GearGrid'
-_addon.version = '2.8'
+_addon.version = '2.9'
 _addon.author = 'Valdimar @ Phoenix (from Equipviewer by Tako, Rubenator)'
 _addon.commands = {'geargrid', 'gg'}
 
@@ -115,6 +115,7 @@ local defaults = {
     shown = true,                    -- //gg show / hide (and Nexus's Show / Hide), per character
     gs_row = true,                   -- the GS light and Set line above the cells (nui display)
     gs_lines = 2,                    -- lines the set name may wrap onto (1-4); the row keeps this height
+    ammo_warn = 0,                   -- ammo count orange at this many or fewer, red at half; 0 = off
     gs_sets = 2,                     -- sets named on the Set line (1-9): the weapons set and the base set; layers on top are left off
     left_justify = false,
     mouse_space = 'ui',              -- ui | window: what Windower's mouse event reports (see README)
@@ -202,14 +203,17 @@ local function update_slot(source, id, bag, index, item, count)
             item, count = read_slot(s)
         end
     end
-    if evdebug then
-        chat(('%s %s item=%d bag=%d index=%d'):format(source, s.name, item or -1, s.bag or -1, s.index or -1))
-    end
     if item == 65535 then item = 0 end
     -- only a change the game reports (packets) flashes: not loading, logging in or //gg refresh
-    local swapped = item ~= s.item or (s.moved and item ~= 0)   -- moved: another copy of the same item
+    local copy = s.moved and item ~= 0 and item == s.item      -- another copy of the same item
+    local swapped = item ~= s.item or copy
     s.moved = nil
-    if swapped and source:sub(1, 2) == '0x' and os.time() >= flash_quiet_until then flash_pending[id] = true end
+    local flash = swapped and source:sub(1, 2) == '0x' and os.time() >= flash_quiet_until
+    if flash then flash_pending[id] = true end
+    if evdebug then
+        chat(('%s %s item=%d bag=%d index=%d%s%s'):format(source, s.name, item or -1, s.bag or -1, s.index or -1,
+            copy and ' (another copy of the same item)' or '', flash and ', flash' or ''))
+    end
     if item == 0 then
         s.item, s.count = 0, nil
     else
@@ -294,7 +298,8 @@ state.cell = slot_cell                              -- the classic display uses 
 -- draws it; gs_row_live is set once the display is chosen.
 local GS_LINE = 17          -- one line of the game font
 local function gs_lines() return math.max(1, math.min(4, math.floor(tonumber(settings.gs_lines) or 2))) end
-local function gs_row_h() return 3 + gs_lines() * GS_LINE end   -- 1 line = 20, 2 = 37
+local gs_row_lines   -- set below: one line while GearSwap is off (nothing to name), else gs_lines()
+local function gs_row_h() return 3 + gs_row_lines() * GS_LINE end   -- 1 line = 20, 2 = 37
 local gs_row_live = false
 
 local mode, nexus   -- set further down (the renderer, Nexus's client)
@@ -433,7 +438,8 @@ end
 local GS_BEAT_TIMEOUT = 25        -- seconds without a heartbeat: GearSwap is off
 local GS_SEEN_WINDOW = 60         -- seconds an equip packet from GearSwap counts as "running"
 local gs = {beat = -1e9, off = true, set = nil, job = nil, seen = -1e9}
-local HOOK_CURRENT = '1.10'      -- the gearswap/GearGrid-Hook.lua this GearGrid ships
+local HOOK_CURRENT = '1.11'      -- the gearswap/GearGrid-Hook.lua this GearGrid ships
+local HOOK_SAFE = '1.10'         -- older hooks can crash the game (set name not capped)
 
 -- '1.9' < '1.10': compared piece by piece, like the update check
 local function version_less(a, b)
@@ -454,6 +460,8 @@ local function gs_status()
     if now - gs.seen <= GS_SEEN_WINDOW then return 'nohook' end
     return 'off'
 end
+
+function gs_row_lines() return gs_status() == 'on' and gs_lines() or 1 end
 
 -- Job-HUD's indicator lights: a coloured box with a white label
 local GS_LIGHT = {on = '2E8B3EFF', nohook = 'B07A1EFF', off = 'B03A2EFF'}
@@ -512,7 +520,7 @@ local function draw_gs_row(b, g)
     -- the first line starts after the light; later lines use the row's full width, under it
     local full = g.x + g.w - g.pad - x
     local function room_of(n) return n == 1 and room or full end
-    local i, max = 1, gs_lines()
+    local i, max = 1, gs_row_lines()
     while i <= #words do
         local try = cur == '' and words[i] or (cur .. ' ' .. words[i])
         if text_width(try) <= room_of(#lines + 1) or cur == '' then
@@ -563,6 +571,19 @@ local function draw_label(b, x, y, size, label)
     end
 end
 
+-- A small padlock in the top-right corner of a slot GearSwap won't swap (gs disable), read from the hook.
+local function draw_lock(b, x, y, size)
+    local u = math.max(1, math.floor(size / 32 + 0.5))          -- 1 at the usual 32, 2 at 64
+    local w, h = 7 * u, 6 * u
+    local lx, ly = x + size - w - 2 * u, y + 2 * u + 3 * u
+    b:rect(lx - u, ly - 4 * u, lx + w + u, ly + h + u, '000000A0')  -- dark backing
+    b:rect(lx + u, ly - 3 * u, lx + 2 * u, ly, 'E8C060FF')         -- shackle, left
+    b:rect(lx + w - 2 * u, ly - 3 * u, lx + w - u, ly, 'E8C060FF') -- shackle, right
+    b:rect(lx + u, ly - 3 * u, lx + w - u, ly - 2 * u, 'E8C060FF') -- shackle, top
+    b:rect(lx, ly, lx + w, ly + h, 'E8C060FF')                     -- body
+    b:rect(lx + 3 * u, ly + 2 * u, lx + 4 * u, ly + 4 * u, '3A2A10FF') -- keyhole
+end
+
 local function draw_grid()
     local g = geometry()
     local b = L.new()
@@ -603,8 +624,13 @@ local function draw_grid()
             local tx = settings.left_justify and (x + 1) or (x + size - w - 1)
             local ty = y + size - 15
             b:rect(tx - 1, ty + 1, tx + w + 1, ty + 15, '000000A0')
-            b:text(tx, ty, t, rgba(settings.ammo_text))
+            local warn = tonumber(settings.ammo_warn) or 0
+            local col = rgba(settings.ammo_text)
+            if warn > 0 and s.count <= math.max(1, math.floor(warn / 2)) then col = RED
+            elseif warn > 0 and s.count <= warn then col = 'FFA040FF' end
+            b:text(tx, ty, t, col)
         end
+        if gs.locks and gs.locks[id] and gs_status() == 'on' then draw_lock(b, x, y, size) end
         if state.hover == id and settings.tooltip then   -- the hover highlight goes with the tooltip
             b:rect(x, y, x + size, y + size, 'FFFFFF18')
             b:rect(x - 1, y - 1, x + size + 1, y, GOLD); b:rect(x - 1, y + size, x + size + 1, y + size + 1, GOLD)
@@ -864,7 +890,7 @@ windower.register_event('prerender', function()
     if gs_row_live and settings.gs_row and os.time() ~= gs.checked then
         gs.checked = os.time()
         local st = gs_status()
-        if st ~= gs.shown_status then gs.shown_status = st; mark() end
+        if st ~= gs.shown_status then gs.shown_status = st; clamp_pos(); mark() end
     end
     if mode == 'nui' then
         if nui_state == 'waiting' and os.time() >= next_try then
@@ -1076,6 +1102,7 @@ local function help()
         'alpha <0-255> / transparency <0-255> - icon opacity',
         'background <r> <g> <b> [a] / background <a> - plain background (frame off)',
         'ammocount, encumbrance, justify - as in Equipviewer',
+        'ammo warn <n>|off - ammo count orange at n or fewer, red at half',
         'hideonzone, hideoncutscene - as in Equipviewer',
         'ui [nui|classic] - how it\'s drawn, and nui\'s status',
         'mouse ui|window - if hover/drag land in the wrong place',
@@ -1098,14 +1125,22 @@ windower.register_event('addon command', function(...)
         -- The copy of the hook inside GearSwap isn't updated with GearGrid. Hooks before 1.10 send no
         -- version with their beat and no cap on the set name: 1.5's ran past 2,000 characters on
         -- Selindrile's idle re-picks and crashed the game (Windower's Hook.dll, stack buffer overrun).
-        local old = (a1 == 'beat' and version_less(args[4] or '0', HOOK_CURRENT))
+        local ver = a1 == 'beat' and args[4] or nil
+        local unsafe = (a1 == 'beat' and (not ver or version_less(ver, HOOK_SAFE)))
             or (a1 == 'set' and #(table.concat(args, ' ', 3)) > 300)
-        if old and not gs.warned_old then
+        local older = a1 == 'beat' and ver and version_less(ver, HOOK_CURRENT)
+        local fix = 'Copy GearGrid/gearswap/GearGrid-Hook.lua over the copy GearSwap loads (the file your include '
+            .. 'line names, e.g. GearSwap/data/User/GearGrid-Hook.lua), then //gs reload.'
+        if unsafe and not gs.warned_old then
             gs.warned_old = true
-            chat(('The GearGrid hook inside GearSwap is out of date (%s; GearGrid ships %s). Older hooks can crash '
-                .. 'the game. Copy gearswap/GearGrid-Hook.lua from the GearGrid folder over the copy in '
-                .. 'GearSwap/data (where your include line points), then //gs reload.')
-                :format(a1 == 'beat' and args[4] and ('hook ' .. args[4]) or 'before 1.10', HOOK_CURRENT), 167)
+            chat((ver and ('The GearGrid hook GearSwap loads is %s, which can crash the game (GearGrid ships %s). ')
+                    or ('The GearGrid hook GearSwap loads doesn\'t report its version, so it\'s older than '
+                    .. 'GearGrid\'s, and hooks before %s can crash the game. '))
+                :format(ver or HOOK_SAFE, HOOK_CURRENT) .. fix, 167)
+        elseif older and not unsafe and not gs.warned_old then
+            gs.warned_old = true
+            chat(('A newer GearGrid hook is in the GearGrid folder (%s; GearSwap loads %s): it adds lock marks for '
+                .. 'slots GearSwap won\'t swap. ' .. fix):format(HOOK_CURRENT, ver))
         end
         if (a1 == 'beat' or a1 == 'set') and not gs.announced then
             gs.announced = true             -- once per load: the hook is working
@@ -1117,8 +1152,14 @@ windower.register_event('addon command', function(...)
             gs.beat, gs.off = os.time(), false
             gs.set = (table.concat(args, ' ', 3):sub(1, 300):gsub('_', ' '))
             if gs.set == '' then gs.set = nil end
+        elseif a1 == 'lock' then
+            -- lock <slot ids, comma separated> or lock - : the slots GearSwap has disabled
+            local t = {}
+            for n in tostring(args[3] or ''):gmatch('%d+') do t[tonumber(n)] = true end
+            gs.locks = t
+            gs.beat, gs.off = os.time(), false
         elseif a1 == 'off' then
-            gs.off, gs.set, gs.seen = true, nil, -1e9     -- its last packets don't count any more
+            gs.off, gs.set, gs.seen, gs.locks = true, nil, -1e9, nil     -- its last packets don't count any more
         end
         if gs_status() ~= gs.shown_status then gs.shown_status = gs_status() end
         mark()
@@ -1284,6 +1325,15 @@ windower.register_event('addon command', function(...)
     elseif cmd:find('encumb') then
         chat('Encumbrance ' .. onoff(toggle('show_encumbrance', a1)) .. '.')
     elseif cmd:find('ammo') or cmd:find('count') then
+        if a1 == 'warn' then
+            local n = tonumber(args[3])
+            if args[3] == 'off' then n = 0 end
+            if n then settings.ammo_warn = math.max(0, math.floor(n)); config.save(settings); mark() end
+            local w = tonumber(settings.ammo_warn) or 0
+            chat(w > 0 and ('Ammo count turns orange at %d or fewer, red at %d or fewer.'):format(w, math.max(1, math.floor(w / 2)))
+                or 'Ammo warning off (//gg ammo warn <n> to set it).')
+            return
+        end
         chat('Ammo count ' .. onoff(toggle('show_ammo_count', a1)) .. '.')
     elseif cmd == 'hideonzone' or cmd == 'zone' then
         chat('Hide while zoning ' .. onoff(toggle('hide_on_zone', a1)) .. '.')
